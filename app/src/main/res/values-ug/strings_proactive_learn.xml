@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">Waiting %1$d · in memory %2$d</string>
-    <string name="proactive_learn_state_budget">Today’s budget for reading notifications is used up. Learning resumes tomorrow.</string>
-    <string name="proactive_learn_state_store">The topic store can’t be opened right now. It will try again later.</string>
-    <string name="proactive_learn_state_sending">sending a batch</string>
-    <string name="proactive_learn_last">last learned %1$s</string>
-    <string name="proactive_learn_never">nothing learned yet</string>
-    <string name="proactive_learn_apps">Apps to learn from</string>
-    <string name="proactive_learn_feed">Captured %1$d · learned %2$d · batches %3$d (failed %4$d) · topics kept %5$d, rejected %6$d</string>
-    <string name="proactive_learn_contacts_feed">Contacts %1$d · names %2$d · contact entries kept %3$d, rejected %4$d</string>
+    <string name="proactive_learn_state">يىغىنچاقلاشنى كۈتۈۋاتقىنى %1$d · ئىچكى ساقلىغۇچتا %2$d</string>
+    <string name="proactive_learn_state_budget">بۈگۈنكى ئۇقتۇرۇشلارنى ئوقۇش خام چوتى تۈگىدى، يىغىنچاقلاش ئەتە داۋاملىشىدۇ.</string>
+    <string name="proactive_learn_state_store">تېما ئامبىرىنى ھازىر ئاچقىلى بولمىدى، سەل تۇرۇپ قايتا سىناڭ.</string>
+    <string name="proactive_learn_state_sending">بىر تۈركۈم ئەۋەتىلىۋاتىدۇ</string>
+    <string name="proactive_learn_last">ئالدىنقى يىغىنچاقلاش %1$s</string>
+    <string name="proactive_learn_never">تېخى يىغىنچاقلانمىغان</string>
+    <string name="proactive_learn_apps">قايسى ئەپلەردىن يىغىنچاقلاش</string>
+    <string name="proactive_learn_feed">قوبۇل قىلىنغىنى %1$d · يىغىنچاقلانغىنى %2$d · تۈركۈم %3$d (مەغلۇپ بولغىنى %4$d) · قوبۇل قىلىنغان تېما %5$d، تاشلىۋېتىلگىنى %6$d</string>
+    <string name="proactive_learn_contacts_feed">ئالاقىداش %1$d · ئىسىم %2$d · قوبۇل قىلىنغان ئالاقىداش تۈرگە ئايرىشى %3$d، تاشلىۋېتىلگىنى %4$d</string>
 </resources>

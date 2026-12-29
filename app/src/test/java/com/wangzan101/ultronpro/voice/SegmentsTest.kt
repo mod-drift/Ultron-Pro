@@ -7,9 +7,9 @@ class SegmentsTest {
     @Test
     fun chineseSegmentsJoinWithoutSpace() {
         val s = Segments()
-        assertEquals("Help me", s.partial("Help me"))
-        s.segmentDone("Get me a ticket")
-        assertEquals("Order me a ticket tomorrow", s.partial("Tomorrow"))
+        assertEquals("帮我", s.partial("帮我"))
+        s.segmentDone("帮我订票")
+        assertEquals("帮我订票明天", s.partial("明天"))
     }
 
     @Test
@@ -32,16 +32,16 @@ class SegmentsTest {
     @Test
     fun blankSegmentsAreIgnored() {
         val s = Segments()
-        s.segmentDone("Hello")
+        s.segmentDone("你好")
         s.segmentDone("")
-        assertEquals("Hello", s.full())
+        assertEquals("你好", s.full())
     }
 
     @Test
     fun partialSplitsLastFourCodePointsAsTail() {
-        assertEquals(SpeechEvent.Partial("Order for me", "Tomorrow afternoon"), Segments.split("Book me tomorrow afternoon"))
+        assertEquals(SpeechEvent.Partial("帮我订", "明天下午"), Segments.split("帮我订明天下午"))
         assertEquals(SpeechEvent.Partial("", "hi"), Segments.split("hi"))
-        // Emoticons in two UTF-16 units, by code points
+        // 表情占两个 UTF-16 单位,按码点数不拆开
         assertEquals(SpeechEvent.Partial("a", "b😀cd"), Segments.split("ab😀cd"))
     }
 }

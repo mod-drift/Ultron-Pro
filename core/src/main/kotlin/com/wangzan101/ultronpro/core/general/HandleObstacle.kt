@@ -17,7 +17,7 @@ import kotlinx.serialization.json.put
 /** Specify what is blocking the current app or webpage and get the next steps to handle. */
 internal object HandleObstacle : SurfaceAware {
     override val verb = Verb.HandleObstacle
-    override val label = "Encountering obstacles"
+    override val label = "遇到障碍"
     override val risk = Risk.Read
     override val withScreens = true
     override val def = ToolDef("handle_obstacle",

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="assistant_hint">Ask ULTRON-PRO…</string>
-    <string name="assistant_this_screen">this screen</string>
-    <string name="assistant_screen_reading">Reading the screen…</string>
-    <string name="assistant_screen_of">The %1$s screen will be sent</string>
-    <string name="assistant_screen_dropped">The %1$s screen won’t be sent</string>
-    <string name="assistant_screen_blocked">Can’t see the %1$s screen</string>
-    <string name="assistant_screen_remove">Don’t send</string>
-    <string name="assistant_screen_add">Send screen</string>
-    <string name="assistant_share_blocked">%1$s isn’t shared with ULTRON-PRO yet</string>
-    <string name="assistant_mic">Hold to talk, tap to dictate</string>
-    <string name="assistant_role_title">Default digital assistant</string>
-    <string name="assistant_role_on">Long-press the power or home button to call ULTRON-PRO with the current screen</string>
-    <string name="assistant_role_off">Set ULTRON-PRO as the default digital assistant to call it with a long press, no capsule needed</string>
-    <string name="assistant_role_held">On</string>
-    <string name="assistant_role_not_held">Off</string>
-    <string name="assistant_role_set_now">Set it with the built-in helper</string>
-    <string name="assistant_role_set_failed">Couldn’t set it. Choose ULTRON-PRO in system settings instead.</string>
+    <string name="assistant_hint">问问 ULTRON-PRO…</string>
+    <string name="assistant_this_screen">这一屏</string>
+    <string name="assistant_screen_reading">正在读屏幕…</string>
+    <string name="assistant_screen_of">会带上 %1$s 这一屏</string>
+    <string name="assistant_screen_dropped">不带 %1$s 这一屏</string>
+    <string name="assistant_screen_blocked">看不到 %1$s 的屏幕</string>
+    <string name="assistant_screen_remove">不带</string>
+    <string name="assistant_screen_add">带上屏幕</string>
+    <string name="assistant_share_blocked">%1$s 还没开放给 ULTRON-PRO</string>
+    <string name="assistant_mic">按住说话，点一下转文字</string>
+    <string name="assistant_role_title">设为默认数字助理</string>
+    <string name="assistant_role_on">长按电源键或主屏幕键叫出 ULTRON-PRO，带上当前屏幕</string>
+    <string name="assistant_role_off">把 ULTRON-PRO 设为默认数字助理，长按就能叫出，不用胶囊</string>
+    <string name="assistant_role_held">已设置</string>
+    <string name="assistant_role_not_held">未设置</string>
+    <string name="assistant_role_set_now">用内置助手一键设置</string>
+    <string name="assistant_role_set_failed">没设成功，请在系统设置里选 ULTRON-PRO。</string>
 </resources>

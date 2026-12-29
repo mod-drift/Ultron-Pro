@@ -3,7 +3,7 @@ package com.wangzan101.ultronpro.voice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** How do you connect an intermediate result when you move the decoded window back? The example with the word "real" is the pattern that has emerged in the real service response. */
+/** 解码窗口往后挪时怎么把一份份中间结果接起来;带「真实」字样的样例是真实服务回应里出现过的形态。 */
 class PartialStitchTest {
     private fun stitch(vararg parts: Triple<String, Long, Long>): PartialStitch =
         PartialStitch().also { s -> for ((text, start, duration) in parts) s.feed(text, start, duration) }
@@ -11,52 +11,52 @@ class PartialStitchTest {
     private fun assertShown(carried: String, tail: String, s: PartialStitch) = assertEquals(carried to tail, s.carried to s.tail)
 
     @Test fun windowThatHasNotMovedReplacesTheWholeText() {
-        val s = stitch(Triple("Today we..", 0, 1000), Triple("Let's talk about it today", 0, 2000))
-        assertShown("", "Let's talk about it today", s)
+        val s = stitch(Triple("今天我们", 0, 1000), Triple("今天我们来聊一聊", 0, 2000))
+        assertShown("", "今天我们来聊一聊", s)
     }
 
-    // The new opening words were rewritten (real: "it's more successful" to "he's successful"): "it's right, it's not reworded."
+    // 新的一份开头几个字被改写了(真实:「它的更它的成功率」变成「他的成功率」):照样对得上,不重出字
     @Test fun rewrittenHeadStillAlignsWithoutRepeatingText() {
         val s = stitch(
-            Triple("The cell phone you just talked about, it's even less successful. I think today", 0, 15000),
-            Triple("He's got a lower success rate. I think he'll need it today", 5000, 20000),
+            Triple("你刚刚讲到的手机，它的更它的成功率更低。我觉得今天", 0, 15000),
+            Triple("他的成功率更低。我觉得今天能用到的", 5000, 20000),
         )
-        assertShown("You just talked about the phone, it's more successful than it is. I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-I-", "I thought I'd use it today", s)
+        assertShown("你刚刚讲到的手机，它的更它的成功率更低。我", "觉得今天能用到的", s)
     }
 
-    // The new one starts with a window that is cut off from the front, and the text is solved wrong (real: "It's different thinking, it's different experience" and becomes "same thinking, but different"):
-    // This is the same thing that's shown to you
+    // 新的一份的开头是窗口最前面、前文被截掉,解错了(真实:「其实是不同的思路，体验也不一样」变成「只是不同的思路体但也不一样」):
+    // 这一截沿用已显示的,到两份一样的地方才换
     @Test fun headOfTheNewWindowKeepsTheTextAlreadyShown() {
         val s = stitch(
-            Triple("Several tools that have been used recently, which are actually different ideas, different experiences, such as this function", 0, 15000),
-            Triple("It's just a different idea, but it's different. It can work directly", 4000, 19000),
+            Triple("最近在用的几个工具，它们其实是不同的思路，体验也不一样，比如这个功能", 0, 15000),
+            Triple("只是不同的思路体但也不一样，比如这个功能它可以直接操作", 4000, 19000),
         )
-        assertShown("A few tools that have been used recently, which are actually different ideas, experiences", "It's different. It's a function that works directly", s)
+        assertShown("最近在用的几个工具，它们其实是不同的思路，体验", "也不一样，比如这个功能它可以直接操作", s)
     }
 
-    // Too short a overlap to be comparable after the beginning: from the whole beginning of the window to the whole new
+    // 重叠太短、沿用完开头就没有可比的了:从窗口开头整份换成新的
     @Test fun shortOverlapSwitchesAtTheWindowStart() {
-        val s = stitch(Triple("Acetate Peptide is a good thing", 0, 8000), Triple("The Pedestrian is a good match", 2000, 10000))
-        assertShown("A-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-", "The Pedestrian is a good match", s)
+        val s = stitch(Triple("甲乙丙丁戊己庚辛", 0, 8000), Triple("丙丁戊己庚辛壬癸", 2000, 10000))
+        assertShown("甲乙", "丙丁戊己庚辛壬癸", s)
     }
 
-    // No new one found in the displayed word (the result of the recognition changed): time-scaled window start
+    // 新的一份在已显示的字里找不到(识别结果整个变了):按时间比例估窗口开头
     @Test fun unalignedTextFallsBackToTime() {
-        assertShown("A-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-", "Ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, bad, bad, bad, bad, bad, bad, bad, bad,", stitch(Triple("It's a little bit of a cynicism", 0, 10000), Triple("Ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, ugly, bad, bad, bad, bad, bad, bad, bad, bad,", 2000, 12000)))
-        // The last one has no comparable duration: don’t keep it
-        assertShown("", "Ugly", stitch(Triple("A-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-B-", 0, 0), Triple("Ugly", 1000, 1000)))
+        assertShown("甲乙", "子丑寅卯辰巳", stitch(Triple("甲乙丙丁戊己庚辛壬癸", 0, 10000), Triple("子丑寅卯辰巳", 2000, 12000)))
+        // 上一份没有时长可比:不留
+        assertShown("", "子丑", stitch(Triple("甲乙", 0, 0), Triple("子丑", 1000, 1000)))
     }
 
-    // Do not change between English words, leave spaces in the first half
+    // 不在英文单词中间换,空格留在前半截
     @Test fun latinWordsAreNotSplit() {
         val s = stitch(
-            Triple("For example, the computer use function can directly operate computers", 0, 15000),
-            Triple("computer use, which directly handles the computer interface, but..", 1500, 16500),
+            Triple("比如说 computer use 这个功能可以直接操作电脑", 0, 15000),
+            Triple("computer use 这个功能可以直接操作电脑界面，但是", 1500, 16500),
         )
-        assertShown("Like computer ", "use, this function can directly operate the computer interface, but..", s)
+        assertShown("比如说 computer ", "use 这个功能可以直接操作电脑界面，但是", s)
     }
 
-    // The whole sentence is a word with a blank syllable: replace between a word, not unopen it, and not re-phrase it
+    // 整句都是用空格分词的文字:在词和词之间换,不把词拆开,也不重出词(新的一份开头的大小写变了照样对得上)
     @Test fun spaceSeparatedTextSwitchesBetweenWords() {
         val s = stitch(
             Triple("I have been using a few tools lately because they take quite different approaches", 0, 15000),
@@ -65,22 +65,22 @@ class PartialStitchTest {
         assertShown("I have been using a few ", "tools lately because they take quite different approaches and the experience", s)
     }
 
-    // Punctuation, spaces, case not involved in position
+    // 标点、空格、大小写不参与对位置
     @Test fun punctuationAndCaseAreIgnoredWhenAligning() {
         val s = stitch(
-            Triple("Today, we're talking about the use of API and its limitations and the price", 0, 15000),
-            Triple("Let's talk about the use of api, its limitations, and the price, and..", 1000, 16000),
+            Triple("今天，我们来聊一聊 API 的用法和它的限制还有价格", 0, 15000),
+            Triple("我们来聊一聊api的用法，和它的限制还有价格以及", 1000, 16000),
         )
-        assertShown("Today, we'll talk about API ", "And the price, and the price", s)
+        assertShown("今天，我们来聊一聊 API ", "的用法，和它的限制还有价格以及", s)
     }
 
     @Test fun emptyPartialChangesNothingAndResetStartsOver() {
-        val s = stitch(Triple("Let's talk about it today", 0, 15000), Triple("Let's talk about the voice", 1000, 16000))
+        val s = stitch(Triple("今天我们来聊一聊", 0, 15000), Triple("我们来聊一聊语音", 1000, 16000))
         s.feed("", 2000, 17000)
-        assertShown("Today", "Let's talk about the voice", s)
+        assertShown("今天", "我们来聊一聊语音", s)
         s.reset()
         assertShown("", "", s)
-        s.feed("Second paragraph", 19000, 20000)
-        assertShown("", "Second paragraph", s)
+        s.feed("第二段", 19000, 20000)
+        assertShown("", "第二段", s)
     }
 }

@@ -101,7 +101,7 @@ class SentenceSplitterTest {
     fun `cuts at sentence marks while streaming`() {
         val splitter = SentenceSplitter()
         val out = mutableListOf<String>()
-        listOf("Hello", "I'm ULTRON-PRO. Today", "What do you want?", "Okay").forEach { out += splitter.push(it) }
+        listOf("Hello, I'm ULTRON-PRO. ", "What do you want to do today? ", "Okay").forEach { out += splitter.push(it) }
         splitter.flush()?.let(out::add)
         assertEquals(listOf("Hello, I'm ULTRON-PRO.", "What do you want to do today?", "Okay"), out)
     }

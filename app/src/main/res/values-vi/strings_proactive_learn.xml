@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">Waiting %1$d · in memory %2$d</string>
-    <string name="proactive_learn_state_budget">Today’s budget for reading notifications is used up. Learning resumes tomorrow.</string>
-    <string name="proactive_learn_state_store">The topic store can’t be opened right now. It will try again later.</string>
-    <string name="proactive_learn_state_sending">sending a batch</string>
-    <string name="proactive_learn_last">last learned %1$s</string>
-    <string name="proactive_learn_never">nothing learned yet</string>
-    <string name="proactive_learn_apps">Apps to learn from</string>
-    <string name="proactive_learn_feed">Captured %1$d · learned %2$d · batches %3$d (failed %4$d) · topics kept %5$d, rejected %6$d</string>
-    <string name="proactive_learn_contacts_feed">Contacts %1$d · names %2$d · contact entries kept %3$d, rejected %4$d</string>
+    <string name="proactive_learn_state">Đang chờ %1$d · trong bộ nhớ %2$d</string>
+    <string name="proactive_learn_state_budget">Ngân sách đọc thông báo hôm nay đã dùng hết. Việc học sẽ tiếp tục vào ngày mai.</string>
+    <string name="proactive_learn_state_store">Hiện không mở được kho chủ đề. Hệ thống sẽ thử lại sau.</string>
+    <string name="proactive_learn_state_sending">đang gửi một lô</string>
+    <string name="proactive_learn_last">lần học gần nhất %1$s</string>
+    <string name="proactive_learn_never">chưa học được gì</string>
+    <string name="proactive_learn_apps">Ứng dụng để học từ đó</string>
+    <string name="proactive_learn_feed">Đã ghi nhận %1$d · đã học %2$d · số lô %3$d (thất bại %4$d) · chủ đề được giữ %5$d, bị loại %6$d</string>
+    <string name="proactive_learn_contacts_feed">Liên hệ %1$d · tên %2$d · mục liên hệ được giữ %3$d, bị loại %4$d</string>
 </resources>

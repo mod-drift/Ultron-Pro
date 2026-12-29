@@ -20,16 +20,16 @@ class TaskPlaybackActionsTest {
     private val store by lazy { RunRecordStore(tmp.root, { null }, 30, { 1_760_000_000_000L }) { it } }
 
     private fun report(events: List<RunEvent>, images: Map<Int, String>): TaskReport {
-        val h = store.open("Query Post")
+        val h = store.open("查询帖子")
         images.forEach { (id, content) ->
             h.media(id, content.toByteArray())
-            // This test is a record-keeping playback and does not trigger a frame-discharge policy with a transient encapsulation screenshot.
+            // 此处测试已保存记录的回放，不以瞬间灌入截图触发有界写盘队列的丢帧策略。
             val deadline = System.nanoTime() + 2_000_000_000L
             while (store.screen(h.runId, id) == null && System.nanoTime() < deadline) Thread.sleep(1)
             assertNotNull("fixture frame $id was not persisted", store.screen(h.runId, id))
         }
         events.forEach(h::event)
-        h.event(RunEvent.TaskEnded(99, "succeeded", "Recommended post: Map of the city's walk and the route"))
+        h.event(RunEvent.TaskEnded(99, "succeeded", "推荐这篇帖子：城市散步地图与路线推荐"))
         h.close()
         return TaskReportViewModel(store, h.runId).load()!!
     }
@@ -37,11 +37,11 @@ class TaskPlaybackActionsTest {
     @Test fun openingPostThenImmediatelyReturningPreservesDetailAndEvidenceNavigation() {
         val r = report(listOf(
             RunEvent.TaskPlayback(1, 10, "phone_tap", "open", 22, 23, PlaybackMark("tap", 253, 765)),
-            RunEvent.Observed(2, 10, "Urban walk maps and route recommendations", id = 9),
+            RunEvent.Observed(2, 10, "城市散步地图与路线推荐", id = 9),
             RunEvent.Activity(3, 10, "act", "phone_tap", obsIds = listOf(9), callId = "open"),
             RunEvent.TaskPlayback(4, 11, "phone_back", "back", 25, 26),
         ), mapOf(22 to "list", 23 to "post detail", 25 to "post detail", 26 to "list"))
-        // The two lists must be able to stop at post details, and cannot just assert that there is a click mark.
+        // 两个列表之间必须能停在帖子详情，不能只断言有点击标记。
         assertEquals(listOf(22, 23, 25, 26), r.frames.map { it.frame.screenshotId })
         assertEquals("tap", r.frames.first().mark?.kind)
         assertTrue(r.frames.drop(1).all { it.mark == null })
@@ -131,15 +131,15 @@ class TaskPlaybackActionsTest {
             RunEvent.TaskPlayback(5, 2, "phone_type_text", "same", 5, 6, succeeded = true),
         )
         val steps = TaskReportViewModel.playbackSteps(events)
-        assertEquals("Wrong: I didn't lose the word", steps[0].failure)
-        assertEquals("Error: No specific reason recorded.", steps[1].failure)
+        assertEquals("出错：字没输进去", steps[0].failure)
+        assertEquals("出错：未记录具体原因。", steps[1].failure)
         assertNull(steps[2].failure)
     }
 
     @Test fun errorsUseKnownTranslationThenMessageThenCodeAndTolerateTruncation() {
-        assertEquals("Wrong: I didn't lose the word", RunTimelineViewModel.failureLabel("""{"ok":false,"error":"action_not_applied","message":"truncated"""))
-        assertEquals("Error: Connection disconnected", RunTimelineViewModel.failureLabel("""♪ "ok": KK1KT, "error": "custom_failure", "message": "The connection has been broken" ♪"""))
-        assertEquals("Error: custom_failure", RunTimelineViewModel.failureLabel("""{"ok":false,"error":"custom_failure"}"""))
+        assertEquals("出错：字没输进去", RunTimelineViewModel.failureLabel("""{"ok":false,"error":"action_not_applied","message":"truncated"""))
+        assertEquals("出错：连接已经断开", RunTimelineViewModel.failureLabel("""{"ok":false,"error":"custom_failure","message":"连接已经断开"}"""))
+        assertEquals("出错：custom_failure", RunTimelineViewModel.failureLabel("""{"ok":false,"error":"custom_failure"}"""))
         assertNull(RunTimelineViewModel.failureLabel("""{"ok":true,"nested":{"ok":false,"error":"custom_failure"}}"""))
         assertNull(RunTimelineViewModel.failureLabel("broken record"))
     }

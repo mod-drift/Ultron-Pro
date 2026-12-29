@@ -1,33 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">App access</string>
-    <string name="appaccess_intro">Choose which apps ULTRON-PRO can open and operate.</string>
-    <string name="appaccess_unavailable">App access settings can’t be read, so every app is allowed for now. Reset to set them up again.</string>
-    <string name="appaccess_reset">Reset app access</string>
-    <string name="appaccess_search">Search apps</string>
-    <string name="appaccess_blocked">Blocked</string>
-    <string name="appaccess_revoke_share">Revoke screen sharing for %1$s</string>
-
-
-
-
-    <string name="appaccess_error_save">Couldn’t save</string>
-    <string name="appaccess_error_load">Couldn’t read the app list</string>
-
-
-    <string name="appaccess_share_title">Share the screen of %1$s</string>
-    <string name="appaccess_share_body">This app is blocked. Screen sharing lets you share it on purpose; automatic reading and operation stay blocked.</string>
-    <string name="appaccess_share_allow">Allow screen sharing only</string>
-    <string name="appaccess_share_unblock">Remove from blocked</string>
-    <string name="appaccess_share_cancel">Cancel sharing</string>
-    <string name="appaccess_share_expired">Screen sharing permission expired. Take a new screenshot.</string>
-
-    <string name="appaccess_unavailable_title">App access unavailable</string>
-    <string name="appaccess_loading">Loading apps…</string>
-    <string name="appaccess_empty_search">No matching apps</string>
-    <string name="appaccess_clear_search">Clear search</string>
-    <string name="appaccess_empty_apps">No launchable apps found</string>
-    <string name="appaccess_all_apps">All apps</string>
-    <string name="appaccess_blocked_count">%1$d blocked</string>
+    <string name="appaccess_title">Ep ziyariti</string>
+    <string name="appaccess_intro">ULTRON-PRO achalaydighan we meshghulat qilalaydighan eplerni tallang.</string>
+    <string name="appaccess_unavailable">Ep ziyariti tengshikini oqughili bolmidi, hazirche hemmisige ijazet bërildi. Eslige qayturghandin këyin qayta tengshigili bolidu.</string>
+    <string name="appaccess_reset">Ep ziyaritini eslige qayturush</string>
+    <string name="appaccess_search">Ep izdesh</string>
+    <string name="appaccess_blocked">Cheklendi</string>
+    <string name="appaccess_revoke_share">%1$s ning ëkran hembehirlesh ijazitini bikar qilish</string>
+    <string name="appaccess_error_save">Saqlash meghlup boldi</string>
+    <string name="appaccess_error_load">Ep tizimlikini oqush meghlup boldi</string>
+    <string name="appaccess_share_title">%1$s ning ëkranini hembehirlesh</string>
+    <string name="appaccess_share_body">Bu ep cheklen\'gen. Ëkran hembehirlesh ijaziti peqet siz teshebbuskarliq bilen hembehirligendila ishlitilidu, aptomatik oqush we meshghulat qilish yenila men\'i qilinidu.</string>
+    <string name="appaccess_share_allow">Peqet ëkran hembehirleshkila ijazet bërish</string>
+    <string name="appaccess_share_unblock">Bu epke ijazet bërish</string>
+    <string name="appaccess_share_cancel">Hembehirleshni bikar qilish</string>
+    <string name="appaccess_share_expired">Ëkran hembehirlesh ijaziti inawetsiz boldi, ëkranni qayta kësing</string>
+    <string name="appaccess_unavailable_title">Ep ziyariti tengshikini ishletkili bolmaydu</string>
+    <string name="appaccess_loading">Ep tizimliki oquluwatidu…</string>
+    <string name="appaccess_empty_search">Mas këlidighan ep yoq</string>
+    <string name="appaccess_clear_search">Izdeshni tazilash</string>
+    <string name="appaccess_empty_apps">Qozghatqili bolidighan ep tëpilmidi</string>
+    <string name="appaccess_all_apps">Barliq epler</string>
+    <string name="appaccess_blocked_count">%1$d ep cheklendi</string>
 </resources>

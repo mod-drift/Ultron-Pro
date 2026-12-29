@@ -10,10 +10,10 @@ import com.wangzan101.ultronpro.calls.VolcRealtimeEvent
 
 /** Control is recognized only from a complete current owner turn, never model text. */
 internal object VoiceBriefingAuthorization {
-    const val PHRASE = "I'm done, you go and fight"
-    private val zhPattern = Regex("\u6211\u8bf4\u5b8c\u4e86[\uff0c,\u3001\\s]*\u4f60\u53bb\u6253[\u3002.!\uff01]?")
-    // Speech recognition often puts a period between two sentences (I'm done. Make the call.), and just like Chinese, only ignores the blanks and punctuation between the two sentences.
-    private val enPattern = Regex("(?i)(?:i['\u2019]?m|i am)?\\s*done[,.!;\\s]+make the call[.!]?")
+    const val PHRASE = "我说完了，你去打"
+    private val zhPattern = Regex("我说完了[，,、\\s]*你去打[。.!！]?")
+    // 语音识别常在两句之间打句号(I'm done. Make the call.),和中文一样只放过两句之间的空白和标点。
+    private val enPattern = Regex("(?i)(?:i['’]?m|i am)?\\s*done[,.!;\\s]+make the call[.!]?")
     fun matches(event: VolcRealtimeEvent.UserTranscript): Boolean {
         if (!event.isFinal || !event.isCompleteFinal || !event.isCurrentTurn) return false
         // Ignore only ordinary whitespace and punctuation separating these two exact clauses.
@@ -60,11 +60,11 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
         if (turns.isEmpty()) return initial ?: throw VoiceBriefingFailure(CallMsg.BRIEF_NOTHING_HEARD())
         val original = initial?.let {
             buildString {
-                append("Original explanation: \n Target:").append(it.goal)
-                if (it.questions.isNotEmpty()) append("\nMust ask: \n").append(it.questions.joinToString("\n"))
-                if (it.context.isNotEmpty()) append("\nBackground:").append(it.context)
-                if (it.constraints.isNotEmpty()) append("\nLimitations:").append(it.constraints)
-                append("\nAdditional dictation (if there is any conflict, the owner’s later narration shall prevail): \n")
+                append("原有交代：\n目标：").append(it.goal)
+                if (it.questions.isNotEmpty()) append("\n必问：\n").append(it.questions.joinToString("\n"))
+                if (it.context.isNotEmpty()) append("\n背景：").append(it.context)
+                if (it.constraints.isNotEmpty()) append("\n限制：").append(it.constraints)
+                append("\n追加口述（有冲突以主人后述为准）：\n")
             }
         }.orEmpty()
         val full = original + ownerTranscript
@@ -73,22 +73,22 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
         }
         // Keep every owner instruction verbatim, including corrections and boundaries. Model
         // clarifications never enter the task as if they were owner-confirmed facts.
-        return CallTaskBrief(goal = "Handle this phone task according to the host's complete oral instructions", context = full).validatedSnapshot()
+        return CallTaskBrief(goal = "依照主人完整口述交代办理本次电话任务", context = full).validatedSnapshot()
     }
 
     companion object {
-        const val PROMPT = "You are the phone assistant ULTRON-PRO. Now I only have a conversation with the phone owner to explain the task before dialing, and there is no dialing yet." +
-            "Briefly ask about the mission objectives, necessary questions, background, and uncommitted items; only ask the truly missing questions one at a time." +
-            "The host's modifications cover the previous statement. Any suggestions you make must be stated as suggestions and do not turn speculation into facts." +
-            "The host may speak multiple times, continue or modify the explanation after a pause; pauses, failure to recognize the content, understanding of the task, or your own summary do not mean the explanation is over." +
-            "Continue to listen until the owner expressly authorizes it. Do not say \"the explanation is complete\" or \"it is over\" or urge the owner to finish. Do not decide for the owner that it is finished." +
-            "Do not claim to have dialed or completed the call and do not perform any phone control. The master will only authorize it if he says alone, \"I'm done, you go and fight.\"" +
-            "Don't say this for the owner, and don't let the owner use other affirmations instead. Let me start by saying: Please explain what you are going to do on this call. I am listening."
-        const val GREETING = "Please explain what this call is about. I'm listening."
+        const val PROMPT = "你是电话助理 ULTRON-PRO。现在只和手机主人进行拨号前的任务交代对话，还没有拨号。" +
+            "简洁询问任务目标、必要问题、背景和不能承诺的事项；一次只问一个真正缺失的问题。" +
+            "主人的修改覆盖之前说法，任何你提出的建议都必须说明是建议，不把猜测说成事实。" +
+            "主人可能分多次说话、停顿后继续或修改交代；停顿、没有识别到内容、你已理解任务或你自己的总结都不代表交代结束。" +
+            "在主人明确授权前持续听取，不说‘交代完毕’‘已经结束’或催促主人结束，不替主人决定已经说完。" +
+            "不得自称已拨号或已办妥，不执行任何电话控制。主人只有单独说出‘我说完了，你去打’才会授权，" +
+            "不要替主人说这句，也不要让主人用别的确认词代替。先说：请交代这通电话要办的事，我在听。"
+        const val GREETING = "请交代这通电话要办的事，我在听。"
 
-        /** Prompts for explaining the dialogue: the Chinese interface uses the original Chinese prompts; other languages give the model English prompts and let it speak in that language. [greeting] is the opening line of the app. */
+        /** 交代对话的提示:中文界面用原中文提示;其他语言给模型英文提示,并让它用该语言说话。[greeting] 是应用播的开场白。 */
         fun promptFor(languageTag: String?, greeting: String = GREETING): String {
-            if (CallPolicy.isChineseLanguage(languageTag)) return PROMPT
+            if (CallPolicy.defaultsToChinese(languageTag)) return PROMPT
             val lang = java.util.Locale.forLanguageTag(languageTag!!).getDisplayLanguage(java.util.Locale.ENGLISH).ifBlank { "English" }
             return "You are phone assistant ULTRON-PRO. Right now you are only taking a pre-call briefing from the phone owner; no call has been dialed yet. " +
                 "Speak concisely in $lang. Ask only one truly missing question at a time about goal, must-ask questions, context, or constraints. " +
@@ -97,11 +97,11 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
                 "Start by saying: $greeting"
         }
 
-        /** The owner has already filled in the explanation, and it is attached to the prompt for context only; the language is the same as [promptFor]. */
+        /** 主人已经填好的交代,附在提示后只作本通上下文;语言同 [promptFor]。 */
         fun briefContext(brief: CallTaskBrief, languageTag: String?): String =
-            if (CallPolicy.isChineseLanguage(languageTag)) {
-                "\nThe following is the explanation that the owner has filled in, for context only: \nTarget: ${brief.goal}\n" +
-                    "Required questions: ${brief.questions.joinToString("；")}\nBackground: ${brief.context}\nRestrictions: ${brief.constraints}"
+            if (CallPolicy.defaultsToChinese(languageTag)) {
+                "\n以下是主人已经填写的交代，只作本通上下文：\n目标：${brief.goal}\n" +
+                    "必问：${brief.questions.joinToString("；")}\n背景：${brief.context}\n限制：${brief.constraints}"
             } else {
                 "\nThe owner has already filled in this briefing; use it only as context for this conversation:\nGoal: ${brief.goal}\n" +
                     "Must ask: ${brief.questions.joinToString("; ")}\nBackground: ${brief.context}\nConstraints: ${brief.constraints}"

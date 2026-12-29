@@ -25,7 +25,7 @@ class TelecomMuteLeaseTest {
         assertTrue(lease.isConfirmed(false, false))
         assertEquals(TelecomMuteLease.Release.PRESERVE, lease.beginRelease(sameCall = true))
         assertFalse(lease.isConfirmed(false, false))
-        // The owner mutes himself and cancels it midway: the owner is still considered to have taken back control.
+        // 主人中途自己静音又取消:照旧算主人收回控制
         val owner = requireNotNull(TelecomMuteLease.fromBaseline(false, false, keepMicOpen = true))
         assertFalse(owner.observeTelecomMute(true))
         assertTrue(owner.observeTelecomMute(false))
@@ -105,17 +105,17 @@ class TelecomMuteLeaseTest {
     }
 
     @Test fun shellReasonIsSpecificButNeverLeaksRawContent() {
-        assertEquals("The device is soundless. AI has been turned in",
+        assertEquals("设备麦克风静音已解除，AI 已交还通话",
             shellAudioStopDiagnostic("Handset microphone was unmuted.")?.model)
-        assertEquals("Andre stopped providing AI with voice calls and turned them over to the system",
+        assertEquals("安卓停止向 AI 提供通话声音，已交还系统",
             shellAudioStopDiagnostic("Android silenced the cellular audio capture.")?.model)
-        assertEquals("No route to operator to move equipment, telephones processed by system",
+        assertEquals("设备上行未路由至运营商通话，电话由系统处理",
             shellAudioStopDiagnostic("Uplink did not route to the telephony device (private diagnostic).")?.model)
         assertNull(shellAudioStopDiagnostic("unknown private diagnostic")?.model)
         assertNull(shellAudioStopDiagnostic("Call PCM pipe closed.")?.model) // May be caused by normal app-side release.
     }
 
-    /** The route attached to the stop reason is only composed of numerical fields: backend, transceiver device type code, and system collection format. */
+    /** 停止原因附带的路由只由数值字段拼成:后端、收发设备类型码、系统采集格式。 */
     @Test fun shellAudioRouteNamesBackendDevicesAndCaptureFormat() {
         assertEquals("(direct, rx type 18, tx type 2, capture 48000Hz/1ch)", shellAudioRoute(1, 18, 2, 48000, 1))
         assertEquals("(redirect, rx type -1, tx type -1)", shellAudioRoute(2, -1, -1, -1, -1))

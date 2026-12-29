@@ -30,7 +30,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.util.concurrent.TimeUnit
 
-/** The canceled channel task in the queue owes the channel ([queuedCancelDelivery]). */
+/** 排队中被取消的渠道任务欠渠道的那一条([queuedCancelDelivery])。 */
 class QueuedCancelNoticeTest {
     @get:Rule val texts = ChineseTexts()
     @get:Rule val tmp = TemporaryFolder()
@@ -42,8 +42,8 @@ class QueuedCancelNoticeTest {
     private val testAccount = TelegramAccount(
         botToken = "123456:ABCdefGHIjklMNOpqrsTUVwxyz",
         botId = 123456L,
-        botUsername = "ultronpro_test_bot",
-        botName = "ULTRON-PRO",
+        botUsername = "mika_test_bot",
+        botName = "Mika",
         ownerUserId = 777L,
         ownerChatId = 777L,
         ownerUsername = "owner",
@@ -69,7 +69,7 @@ class QueuedCancelNoticeTest {
         server.shutdown()
     }
 
-    /** Get the next request; if the one you are waiting for is not sent, it will be regarded as failed after a while and will not hang all the time. */
+    /** 取下一条请求;等的那条没发时过一会儿就当失败,不一直挂着。 */
     private fun request(what: String): RecordedRequest =
         checkNotNull(server.takeRequest(10, TimeUnit.SECONDS)) { "no $what request reached Telegram" }
 
@@ -79,10 +79,10 @@ class QueuedCancelNoticeTest {
     fun `a task cancelled while queued owes the channel a stopped result carrying its run key`() {
         val owed = queuedCancelDelivery(ChannelPeer("telegram", "owner", "c1"), "run-7", "c1")
 
-        // The description is the same as the one that stopped when he ran; the number was the same job, and the registration confirmed that it was the same job
+        // 说法与开跑后被停下的一样;编号带任务号,和登记确认解析出的是同一个任务
         assertEquals(TaskService.resultDelivery("result:run-7", "c1", TaskState.Cancelled, null), owed)
-        assertEquals("Task stopped", owed.title)
-        assertEquals("You stopped this mission", owed.text)
+        assertEquals("任务已停止", owed.title)
+        assertEquals("你停止了这个任务", owed.text)
         assertEquals(RunDeliveryIds.runKey(Delivery.Notice(RunDeliveryIds.accepted("run-7"), "c1", "")), RunDeliveryIds.runKey(owed))
     }
 
@@ -91,27 +91,27 @@ class QueuedCancelNoticeTest {
         fun sent(id: Int) = MockResponse().setBody("""{"ok":true,"result":{"message_id":$id,"chat":{"id":777,"type":"private"}}}""")
         fun deleted() = MockResponse().setBody("""{"ok":true,"result":true}""")
         val outbox = Outbox()
-        val thinking = "ULTRON-PRO is thinking.."
+        val thinking = "Mika 正在思考…"
 
-        // Two tasks were registered in the same dialogue (the same one in line was confirmed) and one in each
+        // 同一对话里两件任务先后登记(排队的那件同样有登记确认),各有一条占位
         server.enqueue(sent(101)); server.enqueue(sent(102))
         outbox.deliver(channel, peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, thinking))
         outbox.deliver(channel, peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, thinking))
         request("first accepted"); request("second accepted")
 
-        // The one that was in the back was canceled before running: a new "stop" was sent, and its own position was deleted, not registered 101
+        // 排在后面的那件开跑前被取消:新发一条「已停止」,再删它自己的占位(102),不是先登记的 101
         server.enqueue(sent(103)); server.enqueue(deleted())
         assertEquals(DeliveryState.Delivered, outbox.deliver(channel, peer, queuedCancelDelivery(peer, "run-2", peer.threadId)).state)
         val result = request("stopped result")
         assertTrue(result.path!!, result.path!!.endsWith("/sendMessage"))
-        assertEquals("You stopped this mission", Json.parseToJsonElement(result.body.readUtf8()).jsonObject["text"]!!.jsonPrimitive.content)
+        assertEquals("你停止了这个任务", Json.parseToJsonElement(result.body.readUtf8()).jsonObject["text"]!!.jsonPrimitive.content)
         val delete = request("placeholder delete")
         assertTrue(delete.path!!, delete.path!!.endsWith("/deleteMessage"))
         assertEquals(102L, delete.messageId())
 
-        // First one's still in place: it's only been deleted
+        // 第一件的占位还在:它的结果到了才删
         server.enqueue(sent(104)); server.enqueue(deleted())
-        outbox.deliver(channel, peer, Delivery.Result(RunDeliveryIds.result("run-1"), peer.threadId, "It's done"))
+        outbox.deliver(channel, peer, Delivery.Result(RunDeliveryIds.result("run-1"), peer.threadId, "办好了"))
         request("first task's result")
         assertEquals(101L, request("first task's placeholder delete").messageId())
     }

@@ -14,7 +14,7 @@ internal object CopyMediaToWorkspace : AgentTool {
     override val capability get() = PHONE_DATA
     override val offScreen get() = true
     override val verb = Verb.CopyMediaToWorkspace
-    override val label = "Copy album files"
+    override val label = "复制相册文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true

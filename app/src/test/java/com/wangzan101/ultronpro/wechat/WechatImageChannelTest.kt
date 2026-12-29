@@ -90,12 +90,12 @@ class WechatImageChannelTest {
             val channel = WechatChannel(store(server), api, log = {}, imageFiles = files)
             channel.start(ChannelInputSink { inputs += it as ChannelInput.Text })
             server.enqueue(json("""{"msgs":[{"message_id":1,"from_user_id":"owner","message_type":1,"item_list":[
-                "type": "1", "text_item": "text": "Look at this picture" , "ref_msg" : "message_item" :
+                {"type":1,"text_item":{"text":"看看这张图"},"ref_msg":{"message_item":{
                     "type":2,"image_item":{"media":{"full_url":"${server.url("/picture")}"}}}}}]}]}"""))
             server.enqueue(MockResponse().setBody(okio.Buffer().write(png)))
             channel.pollOnce()
             val message = AttachmentLines.parse(inputs.single().text)
-            assertEquals("Look at this", message.words)
+            assertEquals("看看这张图", message.words)
             assertEquals(1, message.files.size)
             val file = File(workspace, message.files.single().first.removePrefix("/workspace/"))
             assertArrayEquals(png, file.readBytes())
@@ -168,16 +168,16 @@ class WechatImageChannelTest {
             val failures = mutableListOf<Delivery.Notice>()
             val files = fakeFiles(receive = { _, _ -> throw IOException("unreadable") })
             val channel = WechatChannel(store, api(server), log = {}, imageFiles = files,
-                imageFailureText = { "Please re-send the picture" }, reportImageFailure = { _, notice ->
+                imageFailureText = { "请重新发送图片" }, reportImageFailure = { _, notice ->
                     assertTrue(store.pending().single().noticeOnly)
                     failures += notice
                 })
             channel.start(ChannelInputSink { fail("The caption must not execute without its picture") })
             repeat(2) {
-                server.enqueue(json(update(server, caption = "By Diagram")))
+                server.enqueue(json(update(server, caption = "按图操作")))
                 channel.pollOnce()
             }
-            assertEquals(listOf("Please re-send the picture"), failures.map { it.text })
+            assertEquals(listOf("请重新发送图片"), failures.map { it.text })
             assertTrue(store.pending().isEmpty())
             assertEquals("next", store.cursor())
         }

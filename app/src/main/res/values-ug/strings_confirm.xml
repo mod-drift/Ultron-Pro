@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="confirm_note">Anything that spends money needs your OK every time.</string>
-    <string name="confirm_pay">Pay</string>
-    <string name="confirm_delete">Delete</string>
-    <string name="confirm_clear_app_data">Clear all data for %1$s</string>
-    <string name="confirm_uninstall_app">Uninstall %1$s</string>
-    <string name="confirm_order">Place order</string>
-    <string name="confirm_submit">Submit</string>
-    <string name="confirm_other">Other action</string>
-    <string name="confirm_root">Root command</string>
-    <string name="confirm_root_where">the whole phone (root)</string>
-    <string name="confirm_title">Needs your OK: %1$s</string>
-    <string name="confirm_in_app">In %1$s</string>
-    <string name="confirm_target">To: %1$s</string>
-    <string name="confirm_content">Content: %1$s</string>
-    <string name="confirm_allow_task">Allow for this task</string>
+    <string name="confirm_note">پۇل خەجلەيدىغان مەشغۇلاتلار ھەر قېتىم سىزنىڭ قوشۇلۇشىڭىزنى تەلەپ قىلىدۇ.</string>
+    <string name="confirm_pay">پۇل تۆلەش</string>
+    <string name="confirm_delete">ئۆچۈرۈش</string>
+    <string name="confirm_clear_app_data">%1$s نىڭ بارلىق سانلىق مەلۇماتلىرىنى تازىلاش</string>
+    <string name="confirm_uninstall_app">%1$s نى چىقىرىۋېتىش</string>
+    <string name="confirm_order">زاكاز قىلىش</string>
+    <string name="confirm_submit">تاپشۇرۇش</string>
+    <string name="confirm_other">باشقا مەشغۇلاتلار</string>
+    <string name="confirm_root">root بۇيرۇقى</string>
+    <string name="confirm_root_where">پۈتۈن تېلېفون (root)</string>
+    <string name="confirm_title">سىزنىڭ قوشۇلۇشىڭىز كېرەك: %1$s</string>
+    <string name="confirm_in_app">%1$s دا</string>
+    <string name="confirm_target">ئوبيېكت: %1$s</string>
+    <string name="confirm_content">مەزمۇن: %1$s</string>
+    <string name="confirm_allow_task">بۇ قېتىمقى ۋەزىپە ئىچىدە ھەممىسىگە يول قويۇش</string>
 </resources>

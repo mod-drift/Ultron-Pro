@@ -16,7 +16,7 @@ class ProviderPresetsTest {
 
     private fun preset(label: String) = ProviderPresets.all.single { it.label == label }
 
-    /** The address and name are not repeated (default is determined by address); all cloud servers use https, and plain text http is only for running on your own machine. */
+    /** 地址、名字不重复(按地址认预设);云端的都走 https,明文 http 只给自己机器上跑的。 */
     @Test fun urlsAreUniqueAndOnlySelfHostedUsePlainHttp() {
         val withUrl = ProviderPresets.all.filter { it.baseUrl.isNotEmpty() }
         assertEquals(withUrl.size, withUrl.map { it.baseUrl }.distinct().size)
@@ -28,12 +28,12 @@ class ProviderPresetsTest {
         }
     }
 
-    /** Service run by yourself: the address can be changed, the Key can be left blank, and the name still uses the default name; the default cloud address cannot be changed, and the Key is required. */
+    /** 自己跑的服务:地址可改、Key 可不填,名字仍用预设名;云端预设地址不给改、Key 必填。 */
     @Test fun selfHostedPresetsHaveEditableUrlAndOptionalKey() {
         val ollama = AddForm.of(preset("Ollama")).copy(baseUrl = "http://192.168.1.20:11434/v1")
         assertTrue(ollama.urlEditable)
         assertFalse(ollama.keyRequired)
-        assertTrue("Key can be tested without filling in", ollama.canTest)
+        assertTrue("不填 Key 也能测试", ollama.canTest)
         assertEquals("Ollama", ollama.providerName)
         val openAi = AddForm.of(preset("OpenAI"))
         assertFalse(openAi.urlEditable)
@@ -42,53 +42,53 @@ class ProviderPresetsTest {
         assertTrue(openAi.copy(apiKey = "sk").canTest)
     }
 
-    /** If the host name matches, you can identify it (regardless of the path); services you run yourself and unrecognized addresses are not counted. */
+    /** 主机名对得上就认出是哪家(路径不论);自己跑的服务、认不出的地址不算。 */
     @Test fun presetByHost() {
         assertEquals("Gemini", ProviderPresets.forHost("https://generativelanguage.googleapis.com")?.label)
         assertEquals("Gemini", ProviderPresets.forHost(" https://generativelanguage.googleapis.com/v1beta/openai/ ")?.label)
         assertEquals("Anthropic", ProviderPresets.forHost("https://api.anthropic.com/v1")?.label)
         assertEquals("OpenAI", ProviderPresets.forHost("https://api.openai.com")?.label)
         assertEquals("DeepSeek", ProviderPresets.forHost("https://api.deepseek.com/v1")?.label)
-        assertEquals("Thinking", ProviderPresets.forHost("https://open.bigmodel.cn/api/paas/v4")?.label)
-        assertEquals("Thinkbook Coding Plan", ProviderPresets.forHost("https://open.bigmodel.cn/api/coding/paas/v4")?.label)
+        assertEquals("Zhipu", ProviderPresets.forHost("https://open.bigmodel.cn/api/paas/v4")?.label)
+        assertEquals("Zhipu Coding Plan", ProviderPresets.forHost("https://open.bigmodel.cn/api/coding/paas/v4")?.label)
         assertNull(ProviderPresets.forHost("https://models.example.com/v1"))
         assertNull(ProviderPresets.forHost("http://127.0.0.1:11434/v1"))
         assertNull(ProviderPresets.forHost("not a url"))
-        // Every preset with an address, not a run by itself, recognizes itself
+        // 每个有地址、不是自己跑的预设都认得出自己
         ProviderPresets.all.filter { it.baseUrl.isNotEmpty() && !it.selfHosted }.forEach {
             assertEquals(it.label, ProviderPresets.forHost(it.baseUrl)?.label)
         }
     }
 
-    /** The DeepSeek's V4 is both of the settings of the 1M: window which compresses the frequent prefixing of the prefix when the old default 64k is used, and the prefix cache whole is disabled. */
+    /** DeepSeek 的 V4 两个模型上下文都是 1M:窗口按旧默认 64k 时压缩频繁改写前缀,前缀缓存整段失效。 */
     @Test fun deepSeekPresetUsesTheFullWindow() {
         val deepseek = preset("DeepSeek")
         assertEquals(1_000_000, deepseek.capabilities.contextTokens)
         assertFalse(deepseek.capabilities.vision)
     }
 
-    /** Preset thought slots are only from official documents: reasoning_effort may be none/low/high/max, with no preset name. */
+    /** 预置的思考档位只来自官方文档:DeepSeek 的 reasoning_effort 可能值是 none/low/high/max(none 关思考),别名不预置。 */
     @Test fun reasoningLevelsAreCuratedAndOfficialOnly() {
         assertEquals(listOf("none", "low", "high", "max"), preset("DeepSeek").reasoningLevels)
-        // No unverified shop is preset and no interface is available (see ReasoningOptions)
+        // 没核实的店家一律不预置,界面上照旧不出档位(见 ReasoningOptions)
         ProviderPresets.all.filter { it.label != "DeepSeek" }.forEach { p ->
             assertEquals(p.label, emptyList<String>(), p.reasoningLevels)
         }
     }
 
-    /** Coding Plan’s Key and standard API are not universal; the address must fall on the official separate OpenAI compatible endpoint. */
+    /** Coding Plan 的 Key 和标准 API 不通用;地址要落在官方分开的 OpenAI 兼容端点上。 */
     @Test fun codingPlanUsesItsOwnDocumentedEndpoint() {
-        val standard = preset("Thinking")
-        val coding = preset("Thinkbook Coding Plan")
+        val standard = preset("Zhipu")
+        val coding = preset("Zhipu Coding Plan")
         assertEquals("https://open.bigmodel.cn/api/coding/paas/v4", coding.baseUrl)
         assertEquals(ProviderConfig.Kind.OpenAiCompat, coding.kind)
         assertNotEquals(standard.baseUrl, coding.baseUrl)
     }
 
-    /** The sk-sp-Key of Bailian Token Plan only recognizes its own address: filling in the pay-as-you-go address will lead to the wrong channel, and the default is to fall on the compatible endpoint of the Token Plan. */
+    /** 百炼 Token Plan 的 sk-sp- Key 只认它自己的地址:填进按量计费的地址会走错通道,预设要落在 Token Plan 的兼容端点上。 */
     @Test fun bailianTokenPlanUsesItsOwnDocumentedEndpoint() {
-        val payg = preset("General Yi Chi")
-        val plan = preset("Ariyun Plumbing Token Plan")
+        val payg = preset("Qwen")
+        val plan = preset("Alibaba Cloud Bailian Token Plan")
         assertEquals("https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1", plan.baseUrl)
         assertEquals(ProviderConfig.Kind.OpenAiCompat, plan.kind)
         assertNotEquals(payg.baseUrl, plan.baseUrl)
@@ -97,13 +97,13 @@ class ProviderPresetsTest {
     }
 
     /**
-     * The two subscription packages for the volcano ark (#1180) have an official OpenAI compatible address, separated from /api/v3 at volume (by placing the amount of the package in error);
-     * Which address is filled in by hand in customization will suggest the corresponding default.
+     * 火山方舟的两种订阅套餐(#1180)各有官方的 OpenAI 兼容地址,和按量计费的 /api/v3 分开(填错不扣套餐额度);
+     * 自定义里手填了哪个地址就建议对应的预设。
      */
     @Test fun arkPlansUseTheirOwnDocumentedEndpoints() {
-        val payg = preset("The volcano ark")
-        val coding = preset("Volcanic Ark Coding Plan")
-        val agent = preset("Volcanic Ark Agent Plan")
+        val payg = preset("Volcengine Ark")
+        val coding = preset("Volcengine Ark Coding Plan")
+        val agent = preset("Volcengine Ark Agent Plan")
         assertEquals("https://ark.cn-beijing.volces.com/api/coding/v3", coding.baseUrl)
         assertEquals("https://ark.cn-beijing.volces.com/api/plan/v3", agent.baseUrl)
         assertEquals(ProviderConfig.Kind.OpenAiCompat, coding.kind)
@@ -114,7 +114,7 @@ class ProviderPresetsTest {
         assertEquals(agent, ProviderPresets.forBaseUrl("https://ark.cn-beijing.volces.com/api/plan/v3/"))
     }
 
-    /** Cloudflare Workers AI defaults require the user to replace {account_id}, the address is editable, and the template matches the actual endpoint. */
+    /** Cloudflare Workers AI 预设要求用户替换 {account_id}，地址可编辑，且能按模板匹配实际端点。 */
     @Test fun cloudflarePresetRequiresAccountIdAndHasEditableUrl() {
         val cf = preset("Cloudflare Workers AI")
         assertEquals(ProviderConfig.Kind.OpenAiCompat, cf.kind)
@@ -125,7 +125,7 @@ class ProviderPresetsTest {
         val form = AddForm.of(cf)
         assertTrue(cf.urlEditable)
         assertTrue(form.isCloudflare)
-        assertFalse("Cloudflare presents the Account 2KT input item separately, hides the original URL input box", form.urlEditable)
+        assertFalse("Cloudflare 单独展示 Account ID 输入项，隐藏原始 URL 输入框", form.urlEditable)
         assertTrue(form.keyRequired)
         assertEquals(tr(com.wangzan101.ultronpro.R.string.model_url_account_id), form.urlProblem)
         assertFalse(form.canTest)

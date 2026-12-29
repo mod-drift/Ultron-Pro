@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="channel_group_section_title">Servers &amp; groups</string>
-    <string name="channel_group_allow_title">Allow server &amp; group mentions</string>
-    <string name="channel_group_anyone_title">Allow anyone on mention</string>
-    <string name="channel_group_anyone_sub">Others can only chat; they can’t use your phone or your personal info.</string>
-    <string name="channel_group_phone_others_title">Allow phone tasks for others</string>
-    <string name="channel_group_phone_warn_title">Let others control your phone?</string>
-    <string name="channel_group_phone_warn_body">Anyone in the group who @mentions ULTRON-PRO will be able to open apps and run tasks on your phone and see the results, and ULTRON-PRO can use your saved info for them. Only turn this on in small groups you trust. Group messages never unlock your screen.</string>
-    <string name="channel_group_phone_warn_confirm">Allow</string>
-    <string name="channel_group_setup_title">How to set up for servers &amp; groups</string>
+    <string name="channel_group_section_title">Servidores e grupos</string>
+    <string name="channel_group_allow_title">Permitir menções em servidores e grupos</string>
+    <string name="channel_group_anyone_title">Permitir qualquer pessoa na menção</string>
+    <string name="channel_group_anyone_sub">Os outros só podem conversar; não podem usar seu telefone nem suas informações pessoais.</string>
+    <string name="channel_group_phone_others_title">Permitir tarefas no celular para outros</string>
+    <string name="channel_group_phone_warn_title">Permitir que outros controlem seu celular?</string>
+    <string name="channel_group_phone_warn_body">Qualquer pessoa do grupo que mencionar a ULTRON-PRO poderá abrir apps e fazer tarefas no seu celular e ver os resultados, e a ULTRON-PRO poderá usar suas informações salvas para ela. Ligue só em grupos pequenos de confiança. Mensagens de grupo nunca desbloqueiam sua tela.</string>
+    <string name="channel_group_phone_warn_confirm">Permitir</string>
+    <string name="channel_group_setup_title">Como configurar em servidores e grupos</string>
 </resources>

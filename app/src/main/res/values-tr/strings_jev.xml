@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jev_title">Decision model</string>
-    <string name="jev_enabled">Use the decision model</string>
-    <string name="jev_privacy">When on, your request and recent conversation are sent to this provider. If it fails, ULTRON-PRO goes back to the existing model.</string>
-    <string name="jev_provider">Provider</string>
-    <string name="jev_endpoint">Endpoint</string>
-    <string name="jev_model">Model ID</string>
-    <string name="jev_endpoint_note">Enter the full endpoint URL; HTTPS is required except for local services.</string>
-    <string name="jev_invalid">Enter a valid endpoint and model ID. Enabling or testing also requires an API key.</string>
-    <string name="jev_apply_note">After saving, it applies from new tasks on.</string>
-    <string name="jev_test">Test connection</string>
-    <string name="jev_test_note">Sends only a fixed greeting — not your conversations, screens or memories.</string>
-    <string name="jev_details">The Google preset uses the Gemini Developer API (generativelanguage.googleapis.com) with model gemini-decision-1; up to 1,000 questions, 256K context. The API key is stored encrypted on this phone. Main, vision and light models are still set up separately and aren’t affected here.</string>
-    <string name="jev_test_success">Connection works; the synthetic choice was correct.</string>
-    <string name="jev_test_failed">Test failed. Check the endpoint, model, API key and network.</string>
-    <string name="jev_saved">Saved. New tasks will use these settings.</string>
-    <string name="jev_save_failed">Could not save. Your previous saved settings are unchanged.</string>
-    <string name="jev_google_endpoint_note">Leave the key empty to reuse your Gemini key from Model. $0.10 per 1M input tokens; output is free.</string>
-    <string name="jev_aiplatform_unsupported">Google Cloud AI Platform endpoints (aiplatform.googleapis.com) are not supported. Use the Gemini Developer API (generativelanguage.googleapis.com) with a Gemini API key.</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="jev_title">Karar modeli</string>
+    <string name="jev_enabled">Karar modelini kullan</string>
+    <string name="jev_privacy">Açıkken isteğiniz ve son konuşmanız bu sağlayıcıya gönderilir. Başarısız olursa ULTRON-PRO mevcut modele döner.</string>
+    <string name="jev_provider">Sağlayıcı</string>
+    <string name="jev_endpoint">Uç nokta</string>
+    <string name="jev_model">Model kimliği</string>
+    <string name="jev_endpoint_note">Uç noktanın tam URL\'sini girin; yerel hizmetler dışında HTTPS gerekir.</string>
+    <string name="jev_invalid">Geçerli bir uç nokta ve model kimliği girin. Etkinleştirmek veya test etmek ayrıca bir API anahtarı gerektirir.</string>
+    <string name="jev_apply_note">Kaydettikten sonra yeni görevlerden itibaren geçerli olur.</string>
+    <string name="jev_test">Bağlantıyı test et</string>
+    <string name="jev_test_note">Yalnızca sabit bir selam gönderir; konuşmalarınızı, ekranı veya anılarınızı göndermez.</string>
+    <string name="jev_details">Google ön ayarı gemini-decision-1 modeliyle Gemini Developer API\'yi (generativelanguage.googleapis.com) kullanır; en fazla 1.000 soru, 256K bağlam. API anahtarı bu telefonda şifreli saklanır. Ana, görsel ve hafif modeller ayrı ayarlanır ve burada etkilenmez.</string>
+    <string name="jev_test_success">Bağlantı çalışıyor; sentetik seçim doğruydu.</string>
+    <string name="jev_test_failed">Test başarısız oldu. Uç noktayı, modeli, API anahtarını ve ağı kontrol edin.</string>
+    <string name="jev_saved">Kaydedildi. Yeni görevler bu ayarları kullanacak.</string>
+    <string name="jev_save_failed">Kaydedilemedi. Önceki kayıtlı ayarlarınız değişmedi.</string>
+    <string name="jev_google_endpoint_note">Model\'deki Gemini anahtarını kullanmak için anahtarı boş bırakın. 1M giriş token\'ı başına 0,10 $; çıktı ücretsiz.</string>
+    <string name="jev_aiplatform_unsupported">Google Cloud AI Platform uç noktaları (aiplatform.googleapis.com) desteklenmez. Bir Gemini API anahtarıyla Gemini Developer API\'yi (generativelanguage.googleapis.com) kullanın.</string>
 </resources>

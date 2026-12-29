@@ -75,15 +75,15 @@ internal class LiveAsrTransport(private val client: OkHttpClient = streamingAsrH
  */
 enum class AsrLanguage(val code: String, val funAsrName: String) {
     Auto("", ""),
-    Chinese("zh", "Chinese"),
-    English("en", "English"),
-    Japanese("ja", "Japanese"),
-    Cantonese("yue", "Cantonese"),
-    Korean("ko", "Korean"),
+    Chinese("zh", "中文"),
+    English("en", "英文"),
+    Japanese("ja", "日文"),
+    Cantonese("yue", "粤语"),
+    Korean("ko", "韩文"),
     ;
 
     companion object {
-        /** Those that cannot be read or recognized will be treated as [Auto], and the entire selection will not be invalidated. */
+        /** 读不出来、不认识的一律当 [Auto],不让整条选择失效。 */
         fun of(code: String?): AsrLanguage = entries.firstOrNull { it.code == code } ?: Auto
     }
 }

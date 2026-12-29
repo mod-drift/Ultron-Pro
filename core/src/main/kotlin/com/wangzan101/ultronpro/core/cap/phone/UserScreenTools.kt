@@ -17,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 internal object TakeUserApp : PhoneTool {
     override val verb = Verb.TakeUserApp
-    override val label = "Take over the app on your screen"
+    override val label = "接手你屏幕上的 App"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val showsScreenAfter = true
@@ -38,7 +38,7 @@ internal object TakeUserApp : PhoneTool {
 /** Move the app currently in use on the Agent screen to the top of the user screen and return it to the user. */
 internal object PresentToUser : PhoneTool {
     override val verb = Verb.PresentToUser
-    override val label = "Place the app back on your screen"
+    override val label = "把 App 放回你的屏幕"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("phone_present_to_user", Prompts.tool("phone_present_to_user"), emptyMap(), emptyList())

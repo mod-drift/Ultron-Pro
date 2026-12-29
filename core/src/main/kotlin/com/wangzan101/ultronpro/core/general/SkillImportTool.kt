@@ -34,7 +34,7 @@ import java.io.IOException
  */
 internal object SkillImportTool : AgentTool {
     override val verb = Verb.SkillImport
-    override val label = "Import skills"
+    override val label = "导入技能"
     override val risk = Risk.Read
     private const val MAX_AT_ONCE = 30
 

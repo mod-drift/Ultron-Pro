@@ -19,7 +19,7 @@ class PersonaStoreTest {
     @Test fun addPersistsAcrossInstances() {
         val dir = tmp.newFolder("p")
         val a = store(dir)
-        val p = a.add("Writing Assistant", "Outlines", "First, conclusions, then expansion.").getOrThrow()
+        val p = a.add("写作助手", "先列提纲", "先给结论，再展开。").getOrThrow()
         assertEquals(listOf(p), a.personas.value)
         assertEquals(listOf(p), store(dir).personas.value)
         assertTrue(File(dir, "personas.json").readText().contains("\"version\": 1"))
@@ -46,34 +46,34 @@ class PersonaStoreTest {
         assertEquals(2, store(dir).personas.value.size)
     }
 
-    /** Options are saved with the personality, even when copied and renamed; personalities with only options and no instructions can also be saved. */
+    /** 选项跟着人格存下来,复制、改名都带着;只有选项、没写指令的人格也能存。 */
     @Test fun styleIsStoredAndCarriedByUpdateAndDuplicate() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
         val style = PersonaStyle(base = PersonaStyle.Base.Crisp, emoji = PersonaStyle.Level.Less)
-        val p = s.add("- I'm good", "", "", style).getOrThrow()
+        val p = s.add("干练", "", "", style).getOrThrow()
         assertEquals(style, store(dir).get(p.id)?.style)
         assertTrue(File(dir, "personas.json").readText().contains("\"base\": \"crisp\""))
-        val renamed = s.update(p.copy(name = "More capable")).getOrThrow()
+        val renamed = s.update(p.copy(name = "更干练")).getOrThrow()
         assertEquals(style, renamed.style)
         val changed = s.update(renamed.copy(style = style.copy(length = PersonaStyle.Level.Less))).getOrThrow()
         assertEquals(PersonaStyle.Level.Less, store(dir).get(p.id)?.style?.length)
         assertEquals(changed.style, s.duplicate(p.id).getOrThrow().style)
     }
 
-    /** The file saved before adding the option does not have style: and is read as usual, and the options are all default. */
+    /** 加选项之前存的文件没有 style:照常读出来,选项全是默认。 */
     @Test fun filesWrittenBeforeOptionsStillLoad() {
         val dir = tmp.newFolder("p")
         File(dir, "personas.json").writeText(
-            """{"version":1,"personas":[{"id":"old-1","name":"Writing Assistant","description":"","prompt":"Give a conclusion first. ","revision":3,"createdAt":1,"updatedAt":2,"builtin":false}]}""",
+            """{"version":1,"personas":[{"id":"old-1","name":"写作助手","description":"","prompt":"先给结论。","revision":3,"createdAt":1,"updatedAt":2,"builtin":false}]}""",
         )
         val p = store(dir).get("old-1")!!
-        assertEquals("First, conclusions.", p.prompt)
+        assertEquals("先给结论。", p.prompt)
         assertEquals(3, p.revision)
         assertTrue(p.style.isDefault)
     }
 
-    /** Unknown option values ​​(future versions, manually modified files) are read by default; the file is not renamed to .bad, and other personalities are still there. */
+    /** 不认识的选项取值(以后的版本、手改的文件)按默认读;文件不被改名成 .bad,别的人格也还在。 */
     @Test fun unknownOptionValuesLoadAsDefaultInsteadOfInvalidatingTheFile() {
         val dir = tmp.newFolder("p")
         File(dir, "personas.json").writeText(
@@ -87,7 +87,7 @@ class PersonaStoreTest {
         assertEquals(listOf("personas.json"), dir.list()!!.toList())
     }
 
-    /** The currently used set selected in the settings: remember, you can only point to the ones in the list, delete it and return to the ones that are not in use. */
+    /** 设置里选的在用的那一套:记得住,只能指向列表里有的,删掉它就回到没有在用的。 */
     @Test fun activePersonaPersistsAndClearsWhenDeleted() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
@@ -100,10 +100,10 @@ class PersonaStoreTest {
         assertTrue(s.setActive(a.id))
         assertEquals(a, s.active())
         assertEquals(a.id, store(dir).activeId.value)
-        // The change is not working; the change is the one that's in use
+        // 改内容不动在用的;在用的拿到的是改完的那份
         val renamed = s.update(a.copy(name = "A2")).getOrThrow()
         assertEquals(renamed, store(dir).active())
-        // Deletes are not affected; deletes are in use and removed from the same disk
+        // 删别的不影响;删在用的,同一次写盘里清掉
         assertTrue(s.delete(b.id))
         assertEquals(a.id, s.activeId.value)
         assertTrue(s.delete(a.id))
@@ -112,7 +112,7 @@ class PersonaStoreTest {
         assertTrue(s.setActive(null))
     }
 
-    /** The old file is not active; in the manually modified file, active points to a non-existent personality: it is treated as if it is not in use, and the file is read as usual. */
+    /** 旧文件没有 active;手改的文件里 active 指向不存在的人格:都当没有在用的,文件照常读。 */
     @Test fun missingOrDanglingActiveMeansNothingInUse() {
         val old = tmp.newFolder("old")
         File(old, "personas.json").writeText("""{"version":1,"personas":[{"id":"a","name":"A","prompt":"x"}]}""")
@@ -124,104 +124,104 @@ class PersonaStoreTest {
         assertEquals(listOf("personas.json"), dangling.list()!!.toList())
     }
 
-    /** Directly change the personality page to the one in use: before the first change, create a set and set it as in use; after the change, it means that it will not be built by default. */
+    /** 人格页直接改在用的那一套:还没有时第一次改动才建一套并设为在用;改完等于默认的不建。 */
     @Test fun editActiveCreatesOnTheFirstRealChangeThenUpdatesInPlace() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
-        // I'm gonna order the "default" that I've chosen: nothing
-        s.editActive("My style") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Default)) }.getOrThrow()
+        // 点了本来就选着的「默认」:什么都不留
+        s.editActive("我的风格") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Default)) }.getOrThrow()
         assertTrue(s.personas.value.isEmpty())
         assertNull(s.activeId.value)
         assertFalse(File(dir, "personas.json").exists())
 
-        val first = s.editActive("My style") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Crisp)) }.getOrThrow()
-        assertEquals("My style", first.name)
+        val first = s.editActive("我的风格") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Crisp)) }.getOrThrow()
+        assertEquals("我的风格", first.name)
         assertEquals(first.id, store(dir).activeId.value)
         assertEquals(1, first.revision)
 
-        val second = s.editActive("It's not gonna be used") { it.copy(style = it.style.copy(emoji = PersonaStyle.Level.Less)) }.getOrThrow()
+        val second = s.editActive("不会用到") { it.copy(style = it.style.copy(emoji = PersonaStyle.Level.Less)) }.getOrThrow()
         assertEquals(first.id, second.id)
-        assertEquals("My style", second.name)
+        assertEquals("我的风格", second.name)
         assertEquals(2, second.revision)
         assertEquals(PersonaStyle(base = PersonaStyle.Base.Crisp, emoji = PersonaStyle.Level.Less), store(dir).active()?.style)
         assertEquals(1, s.personas.value.size)
 
-        // One more slot that has been selected: no writing, no amendment
-        val same = s.editActive("It's not gonna be used") { it.copy(style = it.style.copy(emoji = PersonaStyle.Level.Less)) }.getOrThrow()
+        // 再点一次已经选着的档位:不写、不涨修订号
+        val same = s.editActive("不会用到") { it.copy(style = it.style.copy(emoji = PersonaStyle.Level.Less)) }.getOrThrow()
         assertEquals(2, same.revision)
         assertEquals(second.updatedAt, same.updatedAt)
     }
 
-    /** There are several sets saved but not in use (this is the case after upgrading from the old version bound by dialogue): create a new set and select it after the first change, and the original one will not be left unchanged. */
+    /** 存着几套、但没有在用的(从按对话绑定的旧版升级上来就是这样):第一次改动新建一套并选用,原有的不动。 */
     @Test fun editActiveWithSavedPersonasButNoneInUseAddsANewOneAndLeavesTheRestAlone() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
         val old = s.add("Crisp", "", "", PersonaStyle(base = PersonaStyle.Base.Crisp)).getOrThrow()
         assertNull(s.activeId.value)
-        val created = s.editActive("My style") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Playful)) }.getOrThrow()
+        val created = s.editActive("我的风格") { it.copy(style = it.style.copy(base = PersonaStyle.Base.Playful)) }.getOrThrow()
         assertNotEquals(old.id, created.id)
-        assertEquals("My style", created.name)
+        assertEquals("我的风格", created.name)
         assertEquals(created.id, store(dir).activeId.value)
         assertEquals(old, store(dir).get(old.id))
         assertEquals(2, s.personas.value.size)
     }
 
-    /** The title is saved with the personality; just changing the title is considered a real change (you can create a set and use it); titles with symbols or too long cannot be saved. */
+    /** 称呼跟着人格存;只改称呼也算真的改动(会建一套并在用);带符号、太长的称呼存不进去。 */
     @Test fun nicknameIsStoredAndValidated() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
-        val p = s.editActive("My style") { it.copy(nickname = "Kaguya") }.getOrThrow()
+        val p = s.editActive("我的风格") { it.copy(nickname = "Kaguya") }.getOrThrow()
         assertEquals("Kaguya", store(dir).active()?.nickname)
         assertEquals("Kaguya", p.assistant)
         assertFalse(p.changesNothing)
         assertTrue(s.editActive("x") { it.copy(nickname = "Kaguya!") }.isFailure)
-        assertTrue(s.editActive("x") { it.copy(nickname = "Word".repeat(17)) }.isFailure)
+        assertTrue(s.editActive("x") { it.copy(nickname = "字".repeat(17)) }.isFailure)
         assertEquals("Kaguya", s.active()?.nickname)
-        // Emptying is the default, ULTRON-PRO; this is all the default, and nothing is changed
+        // 清空就是默认的 ULTRON-PRO;这一套别的也都是默认,就什么都不改了
         val cleared = s.editActive("x") { it.copy(nickname = "") }.getOrThrow()
         assertEquals("ULTRON-PRO", cleared.assistant)
         assertTrue(cleared.changesNothing)
     }
 
-    /** The title is ULTRON-PRO, and everything else is the default: no change, no construction. Old file does not have nickname: Press ULTRON-PRO. */
+    /** 称呼填的就是 ULTRON-PRO、别的全默认:等于没改,不建。旧文件没有 nickname:按 ULTRON-PRO。 */
     @Test fun defaultNicknameChangesNothing() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
-        s.editActive("My style") { it.copy(nickname = " ULTRON-PRO ") }.getOrThrow()
+        s.editActive("我的风格") { it.copy(nickname = " ULTRON-PRO ") }.getOrThrow()
         assertTrue(s.personas.value.isEmpty())
         File(dir, "personas.json").writeText("""{"version":1,"personas":[{"id":"a","name":"A","prompt":"x"}]}""")
         assertEquals("ULTRON-PRO", store(dir).get("a")?.assistant)
     }
 
-    /** The newly created set is in use directly; renaming only changes the name; the copied name is given by the interface and is not in use. */
+    /** 新建的一套直接在用;改名只动名称;复制的名称由界面给、不是在用的。 */
     @Test fun createRenameAndDuplicate() {
         val dir = tmp.newFolder("p")
         val s = store(dir)
-        val a = s.create(" Work ").getOrThrow()
-        assertEquals("Work", a.name)
+        val a = s.create(" 工作 ").getOrThrow()
+        assertEquals("工作", a.name)
         assertEquals(a.id, s.activeId.value)
         assertTrue(a.style.isDefault)
-        val renamed = s.rename(a.id, "Work").getOrThrow()
-        assertEquals("Work", store(dir).get(a.id)?.name)
+        val renamed = s.rename(a.id, "上班").getOrThrow()
+        assertEquals("上班", store(dir).get(a.id)?.name)
         assertEquals(a.id, s.activeId.value)
         assertTrue(s.rename(a.id, "  ").isFailure)
         assertTrue(s.rename(a.id, "x".repeat(41)).isFailure)
-        assertEquals("Work", s.get(a.id)?.name)
-        val copy = s.duplicate(a.id) { "$it copy" }.getOrThrow()
-        assertEquals("- Work. - Copy", copy.name)
+        assertEquals("上班", s.get(a.id)?.name)
+        val copy = s.duplicate(a.id) { "$it 副本" }.getOrThrow()
+        assertEquals("上班 副本", copy.name)
         assertEquals(renamed.id, s.activeId.value)
         val long = s.create("y".repeat(40)).getOrThrow()
-        assertEquals(40, s.duplicate(long.id) { "$it copy" }.getOrThrow().name.length)
+        assertEquals(40, s.duplicate(long.id) { "$it 副本" }.getOrThrow().name.length)
     }
 
-    /** Up to 20 sets: When the upper limit is reached, new creation, copying, and first modification will not be added. */
+    /** 最多 20 套:到了上限,新建、复制、第一次改动都不再加。 */
     @Test fun thereIsAnUpperLimitOnHowManyAreKept() {
         val s = store(tmp.newFolder("p"))
         repeat(PersonaStore.MAX_PERSONAS) { assertTrue(s.add("P$it", "", "x").isSuccess) }
         assertTrue(s.add("more", "", "x").isFailure)
         assertTrue(s.create("more").isFailure)
         assertTrue(s.duplicate(s.personas.value.first().id).isFailure)
-        assertTrue(s.editActive("My style") { it.copy(prompt = "Shorter") }.isFailure)
+        assertTrue(s.editActive("我的风格") { it.copy(prompt = "短一点") }.isFailure)
         assertEquals(PersonaStore.MAX_PERSONAS, s.personas.value.size)
     }
 
@@ -267,7 +267,7 @@ class PersonaStoreTest {
         assertFalse(PersonaStore.isValidId(null))
     }
 
-    /** The upper limit used in the test matches the constant of PersonaPrompt; only change this when renaming. */
+    /** 测试里用到的上限,和 PersonaPrompt 的常量对上;改名时只改这里一处。 */
     private object PersonaPromptLimit {
         const val NAME = com.wangzan101.ultronpro.core.prompt.PersonaPrompt.MAX_NAME
         const val CHARS = com.wangzan101.ultronpro.core.prompt.PersonaPrompt.MAX_PROMPT_CHARS

@@ -20,8 +20,8 @@ import org.junit.Test
 class ResultDeliveryTest {
     @get:Rule val texts = ChineseTexts()
     private val peer = ChannelPeer("wechat", "owner", "thread")
-    private val result = Delivery.Result("result:run", "thread", "Completed")
-    private fun file(name: String, id: Int) = SharedFile(name, 12L, "Download/ULTRON-PRO/$name", "content://downloads/$id", "a".repeat(64))
+    private val result = Delivery.Result("result:run", "thread", "完成")
+    private fun file(name: String, id: Int) = SharedFile(name, 12L, "Download/Mika/$name", "content://downloads/$id", "a".repeat(64))
 
     private class RecordingChannel(override val supportsImages: Boolean = true, val outcome: (Delivery) -> SendOutcome = { SendOutcome.Delivered }) : Channel {
         override val id = "wechat"
@@ -46,13 +46,13 @@ class ResultDeliveryTest {
     @Test fun scheduledFailureStreakIsSavedBeforeSending() = runTest {
         val outbox = Outbox()
         val channel = RecordingChannel()
-        val failure = TaskState.Failed("No web page opened", FailKind.Environment)
+        val failure = TaskState.Failed("没有打开网页", FailKind.Environment)
         val result = TaskService.resultDelivery("result:plan", peer.threadId, failure, failureStreak = 3)
 
         ResultDelivery.prepare(outbox, channel, peer, result, emptyList())
         val saved = outbox.records().single { it.state == DeliveryState.Pending }.delivery as Delivery.Result
-        assertEquals("Timed jobs failed continuously 3 times", saved.title)
-        assertEquals("The \n page is not open to suspend or modify the plan on the timed task page.", saved.text)
+        assertEquals("定时任务已连续失败 3 次", saved.title)
+        assertEquals("没有打开网页\n可以在定时任务页暂停或修改这个计划。", saved.text)
         assertEquals(DeliveryState.Delivered, ResultDelivery.send(outbox, channel, peer, result))
         assertEquals(listOf(saved), channel.sent)
     }
@@ -79,7 +79,7 @@ class ResultDeliveryTest {
         assertEquals(listOf(result.id, "result:run:image:0", "failed:result:run"), channel.sent.map { it.id })
     }
 
-    // Text has been delivered, only when the picture is not sent, the text has arrived, several images have not been sent, not the whole result "failed."
+    // 文字已经送达、只有图片没发出时,说清文字已到了、几张图没发出,不说整份结果「送达失败」
     @Test fun deliveredTextWithFailedImagesSaysTheTextArrived() = runTest {
         val outbox = Outbox()
         val channel = RecordingChannel { if (it is Delivery.Image) SendOutcome.Failed else SendOutcome.Delivered }
@@ -88,15 +88,15 @@ class ResultDeliveryTest {
 
         val notice = channel.sent.last() as Delivery.Notice
         assertEquals("failed:result:run", notice.id)
-        assertEquals("Text results of the last task were delivered, but a 2 picture was not sent; please look in the dialogue", notice.text)
+        assertEquals("上次任务的文字结果已送达，但有 2 张图片没能发出；请在对话里查看", notice.text)
 
-        // Send another hint and not a hint
+        // 再发一次不会再补一条提示
         val sent = channel.sent.toList()
         ResultDelivery.send(outbox, channel, peer, result)
         assertEquals(sent, channel.sent)
     }
 
-    // Maintaining "failure to deliver result notification" when the text itself is not sent out
+    // 文字本身没发出去时,维持「结果通知送达失败」
     @Test fun failedTextKeepsTheDeliveryFailureNotice() = runTest {
         val outbox = Outbox()
         val channel = RecordingChannel { if (it is Delivery.Result) SendOutcome.Failed else SendOutcome.Delivered }
@@ -105,7 +105,7 @@ class ResultDeliveryTest {
 
         val notice = channel.sent.last() as Delivery.Notice
         assertEquals("failed:result:run", notice.id)
-        assertEquals("Previous mission completed, but the notification failed; please check in the dialogue", notice.text)
+        assertEquals("上次任务已完成，但结果通知送达失败；请在对话里查看", notice.text)
     }
 
     @Test fun textOnlyChannelsDoNotReceiveImageDeliveries() = runTest {

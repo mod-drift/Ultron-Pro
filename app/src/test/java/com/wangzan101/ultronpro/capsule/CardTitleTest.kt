@@ -3,23 +3,23 @@ package com.wangzan101.ultronpro.capsule
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The words used as the title in the card title bar ([cardTitle]). */
+/** 卡片标题栏里当标题用的那几个字([cardTitle])。 */
 class CardTitleTest {
     @Test fun shortTitlesStayAsTheyAre() {
-        assertEquals("Give my blessing to Chang San", cardTitle("Give my blessing to Chang San"))
+        assertEquals("帮我给张三发个祝福", cardTitle("帮我给张三发个祝福"))
         assertEquals("", cardTitle(null))
-        assertEquals("Word".repeat(12), cardTitle("Word".repeat(12)))
+        assertEquals("字".repeat(12), cardTitle("字".repeat(12)))
     }
 
     @Test fun aLongTitleIsCutToTwelveUnits() {
-        assertEquals("Word".repeat(11) + "And..", cardTitle("Word".repeat(11) + "A little longer"))
-        assertEquals("Word".repeat(12) + "…", cardTitle("Word".repeat(13)))
+        assertEquals("字".repeat(11) + "再…", cardTitle("字".repeat(11) + "再长一点"))
+        assertEquals("字".repeat(12) + "…", cardTitle("字".repeat(13)))
     }
 
-    // Emoji occupies two units: when the cut point falls in the middle, no half is left (half a character on the interface), and one space is returned.
+    // emoji 占两个单元:切点落在它中间时不留半个(界面上是半个字符),退一格
     @Test fun aTitleIsNotCutInsideAnEmoji() {
-        assertEquals("Word".repeat(11) + "…", cardTitle("Word".repeat(11) + "Happy birthday, Yuen"))
-        // If the emoji completely falls within the upper limit, keep it as usual
-        assertEquals("Word".repeat(10) + "🎉", cardTitle("Word".repeat(10) + "🎉"))
+        assertEquals("字".repeat(11) + "…", cardTitle("字".repeat(11) + "🎉生日快乐"))
+        // emoji 完整落在上限里时照常留着
+        assertEquals("字".repeat(10) + "🎉", cardTitle("字".repeat(10) + "🎉"))
     }
 }

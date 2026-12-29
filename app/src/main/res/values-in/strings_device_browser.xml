@@ -1,19 +1,19 @@
 <resources>
-    <string name="device_browser_title">Device files</string>
-    <string name="device_browser_roots">Authorized folders</string>
-    <string name="device_browser_retry">Could not load files</string>
-    <string name="device_browser_empty">This folder is empty</string>
-    <string name="device_browser_more">Load more</string>
-    <string name="device_browser_add">Add selected (%1$d)</string>
-    <string name="device_browser_cancel">Cancel</string>
-    <string name="device_browser_history">Conversation imports</string>
-    <string name="device_browser_show_files">Browse files</string>
-    <string name="device_browser_history_hint">Import history; copies may have been removed. Open the file library to view files.</string>
-    <string name="device_browser_search">Search files</string>
-    <string name="device_browser_truncated">Results may be incomplete. Search a specific folder to include remote files.</string>
-    <string name="device_browser_manage">Manage folders</string>
-    <string name="device_browser_no_folders">Add a folder to browse and attach files from your device.</string>
-    <string name="device_browser_no_history">No imports in this conversation yet</string>
-    <string name="device_browser_partial">Some items may be missing.</string>
-    <string name="device_browser_download">Top-level files only</string>
+    <string name="device_browser_title">File perangkat</string>
+    <string name="device_browser_roots">Folder yang diizinkan</string>
+    <string name="device_browser_retry">Gagal memuat file</string>
+    <string name="device_browser_empty">Folder ini kosong</string>
+    <string name="device_browser_more">Muat lainnya</string>
+    <string name="device_browser_add">Tambahkan pilihan (%1$d)</string>
+    <string name="device_browser_cancel">Batal</string>
+    <string name="device_browser_history">Impor percakapan ini</string>
+    <string name="device_browser_show_files">Jelajahi file</string>
+    <string name="device_browser_history_hint">Salinan dalam riwayat mungkin telah dihapus. Lihat pustaka file.</string>
+    <string name="device_browser_search">Cari file</string>
+    <string name="device_browser_truncated">Hasil mungkin tidak lengkap. Untuk mencari file cloud, buka folder terkait.</string>
+    <string name="device_browser_manage">Kelola folder</string>
+    <string name="device_browser_no_folders">Tambahkan folder untuk memilih file dari perangkat.</string>
+    <string name="device_browser_no_history">Belum ada file yang diimpor di percakapan ini</string>
+    <string name="device_browser_partial">Beberapa item mungkin tidak ditampilkan.</string>
+    <string name="device_browser_download">Hanya file di tingkat teratas</string>
 </resources>

@@ -48,7 +48,7 @@ class SlackStoreAndChannelTest {
         botToken = "xoxb-test",
         appToken = "xapp-test",
         botUserId = "U_BOT",
-        botName = "ULTRON-PRO",
+        botName = "Mika",
         teamId = "T1",
         teamName = "Acme",
         ownerUserId = "U_OWNER",
@@ -114,7 +114,7 @@ class SlackStoreAndChannelTest {
         assertTrue(store.canUnlock(peer))
         assertFalse(store.canUnlock(null))
         assertFalse(store.canUnlock(ChannelPeer(SlackChannel.ID, "U_OWNER", "other_dm")))
-        // The news from the crowd can't be unlocked, nor can the master himself
+        // 群里的消息不能解锁，主人本人发的也不行
         assertFalse(store.canUnlock(ChannelPeer(SlackChannel.ID, "U_OWNER", "D_DM", group = "G1")))
         assertFalse(store.canUnlock(ChannelPeer(SlackChannel.ID, "U_OTHER", "D_DM")))
         assertFalse(store.canUnlock(ChannelPeer("wechat", "U_OWNER", "D_DM")))
@@ -131,7 +131,7 @@ class SlackStoreAndChannelTest {
         assertTrue(reloaded.canUnlock(peer))
         assertTrue(reloaded.hasMessage("Ev1"))
 
-        // No longer unlock after turning off reception
+        // 关掉接收后不再解锁
         reloaded.setEnabled(false)
         assertFalse(reloaded.canUnlock(peer))
 
@@ -160,7 +160,7 @@ class SlackStoreAndChannelTest {
         assertEquals(listOf("check status", "/stop"), h.received.map { (it as ChannelInput.Text).text })
     }
 
-    /** The task is to wait for the answer, and the reply in the private letter is to have a question number; the "stop" is not in the message column and the line is not stopped. */
+    /** 任务在等回答时,私信里的回复要带上提问编号;不在消息列里的「停止」不带,停整条线。 */
     @Test fun replyWhileAskIsOpenCarriesAskIdExceptBareStop() = runTest {
         val h = harness(ask = Delivery.Ask("d1", "D_DM", "ask-1", Delivery.Ask.Kind.Input, "Which one?"))
         h.receive(dm("e1", "the blue one"))
@@ -173,7 +173,7 @@ class SlackStoreAndChannelTest {
         assertEquals(listOf(false, false, false, true), texts.map { it.requireMatchingAsk })
     }
 
-    /** Images cannot be collected: Only one reminder is returned and confirmed that the reminder is not used as a user's word. */
+    /** 图片收不下来:只回一条提示并确认,不把提示当成用户的话起任务。 */
     @Test fun imageFailureSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness(failImages = true)
         h.receive(dm("e1", "look at this", image = true))
@@ -184,7 +184,7 @@ class SlackStoreAndChannelTest {
         assertTrue(h.store.pending().isEmpty())
     }
 
-    /** Pictures and files are mixed in one message: the picture will work as usual, and another prompt will be sent if the file cannot be collected. If the message is not complete, it will be judged as unsupported (same as the video mixed in the Telegram album). */
+    /** 图片和文件混在一条消息里:图片照常起任务,收不了的文件另回一句提示,不整条判成不支持(同 Telegram 相册里混着视频)。 */
     @Test fun imagesMixedWithAnotherFileStillStartTheTaskAndNoticeTheFile() = runTest {
         val h = harness()
         val photo = SlackFile("F1", "photo.png", "image/png", 10L, "https://files.slack.com/photo.png")
@@ -195,8 +195,8 @@ class SlackStoreAndChannelTest {
         h.receive(message)
 
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("look at these\nAnnex:/workspace/inbox/slack_e1.png(10 B)", task.text)
-        assertEquals("This message is not supported at this time, please send text or pictures.", h.notices.single().text)
+        assertEquals("look at these\nAttachments:/workspace/inbox/slack_e1.png(10 B)", task.text)
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
 
         h.channel.acknowledge("e1")
         h.receive(message)
@@ -204,7 +204,7 @@ class SlackStoreAndChannelTest {
         assertEquals(1, h.notices.size)
     }
 
-    /** The prompt is placed together with the record of this message: resubmit before confirmation in the task center, and the prompt is submitted again together with the task. */
+    /** 那句提示跟着这条消息的记录一起落盘:任务中心确认之前重投,提示和任务一起再交一遍。 */
     @Test fun mixedMessageIsReplayedTogetherWithItsNotice() = runTest {
         val h = harness()
         val photo = SlackFile("F1", "photo.png", "image/png", 10L, "https://files.slack.com/photo.png")
@@ -221,14 +221,14 @@ class SlackStoreAndChannelTest {
         assertEquals(2, h.notices.size)
     }
 
-    /** Only text and files, no pictures: still only reply with one prompt in the whole article, and cannot afford the task (cannot drop the attachment and run away). */
+    /** 只有文字和文件、没有图片:仍然整条只回一句提示,不起任务(不能丢下附件开跑)。 */
     @Test fun fileWithoutImagesSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness()
         val pdf = SlackFile("F1", "report.pdf", "application/pdf", 10L, "https://files.slack.com/report.pdf")
         h.receive(dm("e1", "summarize this").copy(files = listOf(pdf)))
 
         assertTrue(h.received.isEmpty())
-        assertEquals("This message is not supported at this time, please send text or pictures.", h.notices.single().text)
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
         assertTrue(h.store.pending().isEmpty())
     }
 
@@ -280,8 +280,8 @@ class SlackStoreAndChannelTest {
             )
             server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"200.1"}"""))
             server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"200.2"}"""))
-            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "ULTRON-PRO is thinking…"))
-            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "ULTRON-PRO is thinking…"))
+            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "Mika is thinking…"))
+            channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "Mika is thinking…"))
             server.takeRequest(); server.takeRequest()
 
             server.enqueue(MockResponse().setBody("""{"ok":true,"ts":"200.3"}"""))
@@ -327,7 +327,7 @@ class SlackStoreAndChannelTest {
 
             channel.catchUp(account)
             channel.drainIncoming(account)
-            // The same rule was then reached from Socket (event number different), press ts to stop receiving
+            // 同一条之后又从 Socket 到了(事件编号不同),按 ts 不再收
             channel.stageIncoming(dm("Ev9", "first").copy(ts = "1700000001.000100"), account)
             channel.drainIncoming(account)
 
@@ -339,7 +339,7 @@ class SlackStoreAndChannelTest {
         }
     }
 
-    // The old one of the old one was used as latest and then turned it up, and the earlier one went from old to new
+    // 离线期间积了不止一页(has_more 为真):把这一页最旧那条的 ts 当 latest 接着往前翻,更早的也照旧从旧到新收下
     @Test fun reconnectCatchesUpABacklogLongerThanOnePage() = runTest {
         val server = MockWebServer()
         server.start()
@@ -355,7 +355,7 @@ class SlackStoreAndChannelTest {
             channel.stageIncoming(dm("Ev1", "seen live").copy(ts = "1700000000.000100"), account)
             channel.drainIncoming(account)
             received.clear()
-            // interface to old; ts for 1700000000+n seconds
+            // 接口按新到旧给;第 n 条消息的 ts 是 1700000000+n 秒
             fun historyPage(numbers: List<Int>, more: Boolean) =
                 """{"ok":true,"has_more":$more,"messages":[""" + numbers.joinToString(",") { n ->
                     """{"type":"message","user":"U_OWNER","text":"task $n","ts":"${1700000000L + n}.000000"}"""
@@ -390,7 +390,7 @@ class SlackStoreAndChannelTest {
         assertTrue(h.store.pending().isEmpty())
     }
 
-    /** One person on the channel, who cannot answer, cannot stop the owner ' s mission, returns to the channel and hangs under that message. */
+    /** 频道里一人一条对话线(别人回答不了、停不了主人的任务),回复发回频道、挂在那条消息下面。 */
     @Test fun channelMentionsAreKeyedPerSenderAndRepliesGoBackToTheChannelThread() = runTest {
         val server = MockWebServer()
         server.start()
@@ -422,7 +422,7 @@ class SlackStoreAndChannelTest {
         }
     }
 
-    /** The picture results of the round in the channel are hung in the message bar just like the text; there is no message bar in the private chat, so it is not included. */
+    /** 频道里那一轮的图片结果和文字一样挂进消息列;私聊里没有消息列,不带。 */
     @Test fun anotherMentionDoesNotRetargetEarlierTextOrImage() = runTest {
         val server = MockWebServer()
         server.start()
@@ -442,7 +442,7 @@ class SlackStoreAndChannelTest {
             val received = mutableListOf<ChannelInput>()
             channel.start(ChannelInputSink { received += it })
             val account = checkNotNull(store.current())
-            channel.stageIncoming(mention("Ev1", "U_OWNER", "<@U_BOT> Draw a cat", "300.1").copy(threadTs = "299.1"), account)
+            channel.stageIncoming(mention("Ev1", "U_OWNER", "<@U_BOT> 画只猫", "300.1").copy(threadTs = "299.1"), account)
             channel.drainIncoming(account)
             val owner = received.single().peer
             channel.stageIncoming(mention("Ev2", "U_OWNER", "<@U_BOT> another task", "300.2"), account)
@@ -454,7 +454,7 @@ class SlackStoreAndChannelTest {
             assertTrue(reply, reply.contains("\"thread_ts\":\"299.1\""))
             val image = Delivery.Image(RunDeliveryIds.result("run-1"), owner.threadId, "/workspace/out/cat.png", "cat.png", 3)
 
-            // Post the image twice, three steps each: get the upload address, transfer the binary, and confirm
+            // 两次发图,各三步:取上传地址、传二进制、确认
             repeat(2) {
                 server.enqueue(MockResponse().setBody("""{"ok":true,"upload_url":"${server.url("/upload")}","file_id":"F1"}"""))
                 server.enqueue(MockResponse().setResponseCode(200))

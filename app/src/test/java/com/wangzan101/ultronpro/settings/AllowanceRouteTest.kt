@@ -11,7 +11,7 @@ class AllowanceRouteTest {
         val sources = mapOf(
             "DeepSeek" to AllowanceSource.DeepSeek,
             "Kimi" to AllowanceSource.Kimi,
-            "SiliconFlow" to AllowanceSource.SiliconFlow,
+            "硅基流动" to AllowanceSource.SiliconFlow,
             "OpenRouter" to AllowanceSource.OpenRouter,
         )
         for (preset in ProviderPresets.all.filter { it.baseUrl.isNotEmpty() }) {

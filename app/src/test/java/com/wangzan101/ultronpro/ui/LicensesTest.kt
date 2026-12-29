@@ -14,7 +14,7 @@ class LicensesTest {
     @Before fun chinese() { UiText.source = ResFileTexts.chinese }
     @After fun reset() { UiText.source = null }
 
-    /** The working directory of the unit test is app/; the warehouse root directory is at the upper level. */
+    /** 单元测试的工作目录是 app/;仓库根目录在上一级。 */
     private val notices = File("../licenses/THIRD_PARTY_NOTICES.md").takeIf { it.isFile } ?: File("licenses/THIRD_PARTY_NOTICES.md")
 
     @Test
@@ -33,7 +33,7 @@ class LicensesTest {
         assertEquals("GPL-2.0-or-later", byName.getValue("PRoot").license)
         assertEquals("LGPL-3.0-or-later", byName.getValue("talloc").license)
         assertEquals("Apache-2.0", byName.getValue("Apache Commons Compress").license)
-        listOf("OkHttp", "Okio", "kotlinx.coroutines", "kotlinx.serialization", "Kotlin Standard Library", "AndroidX (including Jetpack Compose)")
+        listOf("OkHttp", "Okio", "kotlinx.coroutines", "kotlinx.serialization", "Kotlin 标准库", "AndroidX(含 Jetpack Compose)")
             .forEach { assertEquals(it, "Apache-2.0", byName.getValue(it).license) }
         assertTrue(Licenses.GPL_SOURCE_OFFER.contains("gpl-sources.tar.gz"))
         assertTrue(Licenses.GPL_SOURCE_OFFER.contains("PRoot") && Licenses.GPL_SOURCE_OFFER.contains("talloc"))
@@ -41,7 +41,7 @@ class LicensesTest {
         assertEquals("0BSD", byName.getValue("XZ for Java").license)
     }
 
-    /** The description follows the interface language, and the version number and website address are brought as they are. */
+    /** 说明跟界面语言走,版本号、网址原样带上。 */
     @Test
     fun notesFollowUiLanguage() {
         UiText.source = ResFileTexts.english
@@ -51,13 +51,13 @@ class LicensesTest {
         assertTrue(Licenses.ENTRIES.none { e -> e.note.any { it in '\u4e00'..'\u9fff' } })
     }
 
-    /** The Open Source Licence page lists the packages in the operating environment individually, each with a licence. */
+    /** 「开源许可」页逐个列出自带运行环境里的软件包,每个都有许可证。 */
     @Test
     fun runtimePackagesListed() {
         val manifest = File("src/main/assets/runtime/packages.json")
         val entries = Licenses.runtimePackages(manifest.readText())
         assertTrue(entries.size > 40)
         listOf("busybox", "musl", "python3", "nodejs", "py3-pillow", "py3-pypdf").forEach { n -> assertTrue(n, entries.any { it.name == n }) }
-        entries.forEach { assertTrue(it.name, it.license.isNotBlank() && it.note.startsWith("Version ")) }
+        entries.forEach { assertTrue(it.name, it.license.isNotBlank() && it.note.startsWith("版本 ")) }
     }
 }

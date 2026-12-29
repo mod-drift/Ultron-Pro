@@ -43,7 +43,7 @@ private fun port(ctx: ToolContext): SelfConfig =
 /** List the settings ULTRON-PRO can change yourself: key, name for reference, current value, optional values. Read-only. */
 internal object SettingsList : AgentTool {
     override val verb = Verb.SettingsList
-    override val label = "View settings"
+    override val label = "查看设置"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
 
@@ -66,7 +66,7 @@ internal object SettingsList : AgentTool {
 /** Change one of ULTRON-PRO's own settings; Keys and values must both come from [SettingsList]. */
 internal object SettingsSet : AgentTool {
     override val verb = Verb.SettingsSet
-    override val label = "and reset"
+    override val label = "改设置"
     override val risk = Risk.Write
     /** Fixed screen: This is ULTRON-PRO's own settings, unrelated to the current task's screen. */
     override val offScreen = true

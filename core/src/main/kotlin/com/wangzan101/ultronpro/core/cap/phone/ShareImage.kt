@@ -7,7 +7,7 @@ import com.wangzan101.ultronpro.core.tool.Verb
 internal object ShareImage : ShareFileTool("phone_share_image", "image", "Image",
     "/workspace/out/images/cat.png or /workspace/inbox/photo.jpg") {
     override val verb = Verb.ShareImage
-    override val label = "Share images to the app"
+    override val label = "分享图片到 App"
     override fun available(ctx: ToolContext) = ctx.phone.screen.canShareImage
     override suspend fun share(ctx: ToolContext, packageName: String, path: String, text: String?) =
         ctx.phone.screen.shareImage(packageName, path, text)

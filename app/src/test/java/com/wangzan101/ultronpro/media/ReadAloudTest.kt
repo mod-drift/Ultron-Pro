@@ -56,16 +56,16 @@ class ReadAloudTest {
         speak()
 
         assertEquals(1, resolved)
-        // It's not the same speed
+        // 不是原速时不流式
         assertEquals(listOf(false), streamingChoices)
         assertEquals(listOf(TtsRequest("answer", "alloy", 1.2f, "wav")), requests)
     }
 
     @Test fun longStreamingReplyKeepsShortParagraphsAndCompleteListItemsTogether() = runTest {
-        val intro = "Sentence".repeat(24) + "。\n\n"
-        val firstItems = "- ${"Ace".repeat(30)}\n- ${"B".repeat(16)}\n"
-        val remainingItems = "- ${"c".repeat(16)}\n- ${"Ding.".repeat(16)}\n\n"
-        val closing = "${"End".repeat(18)}？"
+        val intro = "句".repeat(24) + "。\n\n"
+        val firstItems = "- ${"甲".repeat(30)}\n- ${"乙".repeat(16)}\n"
+        val remainingItems = "- ${"丙".repeat(16)}\n- ${"丁".repeat(16)}\n\n"
+        val closing = "${"尾".repeat(18)}？"
 
         val requests = streamingRequests(intro + firstItems + remainingItems + closing)
 
@@ -73,9 +73,9 @@ class ReadAloudTest {
     }
 
     @Test fun splittingPreservesWholeGraphemes() = runTest {
-        val beforeEmoji = "Ace".repeat(75) + "aa"
+        val beforeEmoji = "甲".repeat(75) + "aa"
         val first = beforeEmoji + "👩‍💻"
-        val text = first + "B".repeat(77)
+        val text = first + "乙".repeat(77)
 
         val requests = streamingRequests(text)
 
@@ -83,9 +83,9 @@ class ReadAloudTest {
         assertEquals(text, requests.joinToString("") { it.text })
     }
 
-    /** No word limit: no matter how long the answer is, it will be read in its entirety; models that cannot be streamed are also segmented, and each segment is within the length of a single request. */
+    /** 不限字数:再长的回答也整条读完;不能流式的模型同样分段,每段都在单次请求的长度以内。 */
     @Test fun longReplyIsReadInFullInSegmentsForEveryModel() = runTest {
-        val text = ("It's a very common word for length.".repeat(4) + "\n\n").repeat(60) + "Plain English sentences follow here. ".repeat(80)
+        val text = ("这是一句很普通的话，用来凑长度。".repeat(4) + "\n\n").repeat(60) + "Plain English sentences follow here. ".repeat(80)
         for (model in listOf(streamingModel(), wholeModel())) {
             val requests = streamingRequests(text, model)
             assertTrue(text.length > 4000)
@@ -105,10 +105,10 @@ class ReadAloudTest {
     }
 
     @Test fun blankTextAndWhitespaceBetweenParagraphsNeverBecomeRequests() = runTest {
-        val text = "First paragraph. \n\n" + " ".repeat(400) + "Paragraph."
+        val text = "首段。\n\n" + " ".repeat(400) + "末段。"
 
         assertEquals(emptyList<TtsRequest>(), streamingRequests(" \n\t "))
-        assertEquals(listOf("First paragraph.", "Paragraph."), streamingRequests(text).map { it.text.trim() })
+        assertEquals(listOf("首段。", "末段。"), streamingRequests(text).map { it.text.trim() })
     }
 
     private fun streamingModel() = object : StreamingTtsModel {

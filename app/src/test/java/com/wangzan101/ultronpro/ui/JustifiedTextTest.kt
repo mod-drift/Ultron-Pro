@@ -3,45 +3,45 @@ package com.wangzan101.ultronpro.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The Chinese alignment is only between words and words, and it is [cjkGapRanges] that determines where to spread it. */
+/** 中文两端对齐只在字与字之间摊间距,决定「哪里能摊」的是 [cjkGapRanges]。 */
 class JustifiedTextTest {
     private fun ranges(text: String) = cjkGapRanges(text, 0, text.length)
 
     @Test
     fun gapsBetweenHanCharacters() {
-        // There's a 3 next to the four words
-        assertEquals(listOf(0..0, 1..1, 2..2), ranges("Medium Text Number"))
+        // 四个字之间有 3 个相邻字对
+        assertEquals(listOf(0..0, 1..1, 2..2), ranges("中文字数"))
     }
 
     @Test
     fun noGapsAroundPunctuation() {
-        // "and" on both sides: Chinese points with full angles, and then it's gone
-        assertEquals(listOf(0..0), ranges("Chinese, word"))
+        // 「，」两侧不摊:中文标点自带全角空隙,再拉就散了
+        assertEquals(listOf(0..0), ranges("中文，字"))
     }
 
     @Test
     fun noGapsAroundLatinAndDigits() {
         assertEquals(emptyList<IntRange>(), ranges("App123"))
-        // The Chinese word is not in the same place as English, and the English word is not to be drawn apart
-        assertEquals(emptyList<IntRange>(), ranges("PDF read"))
-        assertEquals(listOf(1..1), ranges("a Chinese b"))
+        // 汉字与英文相邻处也不摊,英文单词内部更不能被拉开
+        assertEquals(emptyList<IntRange>(), ranges("读PDF"))
+        assertEquals(listOf(1..1), ranges("a中文b"))
     }
 
     @Test
     fun kanaCounted() {
-        assertEquals(listOf(0..0, 1..1, 2..2), ranges("Zenium"))
+        assertEquals(listOf(0..0, 1..1, 2..2), ranges("かなカナ"))
     }
 
     @Test
     fun surrogatePairsStayWhole() {
-        // The extension of the B area is a proxy
+        // 扩展 B 区的字是代理对,区间不能劈开
         val text = "𠀀𠀁" // 𠀀𠀁
         assertEquals(listOf(0..1), ranges(text))
     }
 
     @Test
     fun clampedToLineWindow() {
-        val text = "One, two, three, four, five"
+        val text = "一二三四五"
         assertEquals(listOf(1..1, 2..2), cjkGapRanges(text, 1, 4))
     }
 }

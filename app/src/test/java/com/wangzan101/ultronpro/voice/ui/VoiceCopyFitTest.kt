@@ -3,34 +3,34 @@ package com.wangzan101.ultronpro.voice.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** There are too many words when speaking: remove the entire sentence that was previously spoken, and the latest words will always be visible. Here, the number of words is determined by whether it can fit in or not. The interface is based on the actual number of typeset lines. */
+/** 按着说话时字太多:去掉前面说完的整句,最新的字一直看得见。这里按字数量「放不放得下」,界面上按真实排版量行数。 */
 class VoiceCopyFitTest {
     private fun fits(max: Int): (String, String) -> Boolean = { s, t -> (s + t).length <= max }
 
     @Test fun shortTextIsUntouched() {
-        assertEquals("Hello." to "Open", VoiceCopy.fitHeard("Hello.", "Open", fits(20)))
+        assertEquals("你好。" to "打开", VoiceCopy.fitHeard("你好。", "打开", fits(20)))
         assertEquals("" to "", VoiceCopy.fitHeard("", "", fits(0)))
     }
 
     @Test fun finishedSentencesAreDroppedFromTheFrontOneByOne() {
-        val stable = "First sentence. Second sentence. Third sentence?"
-        // I can put the last two words on the table and say it
-        assertEquals("- ...the second sentence. - The third sentence?" to "Fourth", VoiceCopy.fitHeard(stable, "Fourth", fits(13)))
-        // Only the last sentence
-        assertEquals("...third sentence?" to "Fourth", VoiceCopy.fitHeard(stable, "Fourth", fits(9)))
-        // I can't leave it behind: I'm just keeping it
-        assertEquals("…" to "Fourth sentence", VoiceCopy.fitHeard(stable, "Fourth sentence", fits(6)))
+        val stable = "第一句话。第二句话！第三句话？"
+        // 放得下后两句和还在说的
+        assertEquals("…第二句话！第三句话？" to "第四", VoiceCopy.fitHeard(stable, "第四", fits(13)))
+        // 只放得下最后一句
+        assertEquals("…第三句话？" to "第四", VoiceCopy.fitHeard(stable, "第四", fits(9)))
+        // 说完的都放不下:只留还在说的
+        assertEquals("…" to "第四句话", VoiceCopy.fitHeard(stable, "第四句话", fits(6)))
     }
 
-    // The one you're talking about is long: keep it at the end
+    // 还在说的那句自己就很长:留它的末尾
     @Test fun aLongCurrentSentenceKeepsItsEnd() {
-        assertEquals("…" to "Five, six, seven, eight", VoiceCopy.fitHeard("That's it.", "One, two, three, four, five, six, seven, eight", fits(5)))
-        assertEquals("…" to "", VoiceCopy.fitHeard("That's it.", "One, two, three", fits(1)))
+        assertEquals("…" to "五六七八", VoiceCopy.fitHeard("说完了。", "一二三四五六七八", fits(5)))
+        assertEquals("…" to "", VoiceCopy.fitHeard("说完了。", "一二三", fits(1)))
     }
 
-    // No period to break
+    // 没有句号可断时(一整段还没切句)直接留末尾
     @Test fun noSentenceBreakFallsBackToTheEnd() {
-        assertEquals("…" to "Ding-e", VoiceCopy.fitHeard("Acec,", "Ding-e", fits(3)))
+        assertEquals("…" to "丁戊", VoiceCopy.fitHeard("甲乙丙，", "丁戊", fits(3)))
     }
 
     @Test fun latinSentencesBreakAfterPeriods() {

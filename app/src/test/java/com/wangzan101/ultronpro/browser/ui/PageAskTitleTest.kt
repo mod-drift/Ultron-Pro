@@ -3,22 +3,22 @@ package com.wangzan101.ultronpro.browser.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The "Question this Page" continues with the conversation in the last sentence ([pageAskTitle]). */
+/** 「问这一页」继续聊时顶上那句里的对话名([pageAskTitle])。 */
 class PageAskTitleTest {
     @Test fun shortTitlesStayAsTheyAre() {
-        assertEquals("What does this page say?", pageAskTitle("What does this page say?"))
+        assertEquals("这一页讲了什么", pageAskTitle("这一页讲了什么"))
         assertEquals("", pageAskTitle(null))
-        assertEquals("Word".repeat(16), pageAskTitle("Word".repeat(16)))
+        assertEquals("字".repeat(16), pageAskTitle("字".repeat(16)))
     }
 
     @Test fun aLongTitleIsCutToSixteenUnits() {
-        assertEquals("Word".repeat(16), pageAskTitle("Word".repeat(20)))
+        assertEquals("字".repeat(16), pageAskTitle("字".repeat(20)))
     }
 
-    // Emoji occupies two units: when the cut point falls in the middle, no half is left (half a character on the interface), and one space is returned.
+    // emoji 占两个单元:切点落在它中间时不留半个(界面上是半个字符),退一格
     @Test fun aTitleIsNotCutInsideAnEmoji() {
-        assertEquals("Word".repeat(15), pageAskTitle("Word".repeat(15) + "There's more behind the twilight"))
-        // If the emoji completely falls within the upper limit, keep it as usual
-        assertEquals("Word".repeat(14) + "🎉", pageAskTitle("Word".repeat(14) + "There's more behind the twilight"))
+        assertEquals("字".repeat(15), pageAskTitle("字".repeat(15) + "🎉后面还有"))
+        // emoji 完整落在上限里时照常留着
+        assertEquals("字".repeat(14) + "🎉", pageAskTitle("字".repeat(14) + "🎉后面还有"))
     }
 }

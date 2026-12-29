@@ -148,7 +148,18 @@ object UsageCopy {
      * Number of tokens: Write for less than 10,000 tokens; Move upward to ten thousand or billion, keep three significant digits (rounded to the nearest zero),
      * For example, 87.65, 12,300, 123,000, 1.23 million, 150 million; In traditional Chinese, it is written as Ten thousand or billion.
      */
-    fun tokens(n: Long): String = formatMetricTokens(n, ::round3)
+    fun tokens(n: Long): String {
+        if (n < 10_000) return n.toString()
+        val wan = round3(BigDecimal(n).divide(BigDecimal(10_000)))
+        val locale = uiLocale()
+        if (locale.language == "zh") {
+            val hant = locale.script == "Hant"
+            if (wan < BigDecimal(10_000)) return "${wan.stripTrailingZeros().toPlainString()} ${if (hant) "萬" else "万"}"
+            val yi = round3(BigDecimal(n).divide(BigDecimal(100_000_000)))
+            return "${yi.stripTrailingZeros().toPlainString()} ${if (hant) "億" else "亿"}"
+        }
+        return formatMetricTokens(n, ::round3)
+    }
 
     /** Chat usage shares the same K/M/B units in every language. Round only for display. */
     fun compactTokens(n: Long): String =

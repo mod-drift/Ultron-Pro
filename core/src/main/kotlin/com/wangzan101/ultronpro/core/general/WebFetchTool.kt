@@ -33,7 +33,7 @@ internal object WebFetchTool : AgentTool {
     private const val MAX_LINKS = 30
 
     override val verb = Verb.WebFetch
-    override val label = "Read web pages"
+    override val label = "读网页"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe

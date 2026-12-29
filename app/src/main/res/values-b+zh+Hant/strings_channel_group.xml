@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="channel_group_section_title">Servers &amp; groups</string>
-    <string name="channel_group_allow_title">Allow server &amp; group mentions</string>
-    <string name="channel_group_anyone_title">Allow anyone on mention</string>
-    <string name="channel_group_anyone_sub">Others can only chat; they can’t use your phone or your personal info.</string>
-    <string name="channel_group_phone_others_title">Allow phone tasks for others</string>
-    <string name="channel_group_phone_warn_title">Let others control your phone?</string>
-    <string name="channel_group_phone_warn_body">Anyone in the group who @mentions ULTRON-PRO will be able to open apps and run tasks on your phone and see the results, and ULTRON-PRO can use your saved info for them. Only turn this on in small groups you trust. Group messages never unlock your screen.</string>
-    <string name="channel_group_phone_warn_confirm">Allow</string>
-    <string name="channel_group_setup_title">How to set up for servers &amp; groups</string>
+    <string name="channel_group_section_title">伺服器與群組</string>
+    <string name="channel_group_allow_title">允許伺服器與群組 @ 回覆</string>
+    <string name="channel_group_anyone_title">允許群內任何人 @ 使用</string>
+    <string name="channel_group_anyone_sub">別人只能聊天，不能用你的手機和個人資訊。</string>
+    <string name="channel_group_phone_others_title">允許他人控制手機執行任務</string>
+    <string name="channel_group_phone_warn_title">允許其他人控制你的手機？</string>
+    <string name="channel_group_phone_warn_body">群組裡任何 @ULTRON-PRO 的人都能讓你的手機開啟 App、執行任務並看到結果，ULTRON-PRO 也可能為他們用到你存下的資訊。只在信得過的小群組裡開啟。群組訊息永遠不會解鎖你的螢幕。</string>
+    <string name="channel_group_phone_warn_confirm">允許</string>
+    <string name="channel_group_setup_title">伺服器與群組設定步驟</string>
 </resources>

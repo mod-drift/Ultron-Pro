@@ -1,33 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">App access</string>
-    <string name="appaccess_intro">Choose which apps ULTRON-PRO can open and operate.</string>
-    <string name="appaccess_unavailable">App access settings can’t be read, so every app is allowed for now. Reset to set them up again.</string>
-    <string name="appaccess_reset">Reset app access</string>
-    <string name="appaccess_search">Search apps</string>
-    <string name="appaccess_blocked">Blocked</string>
-    <string name="appaccess_revoke_share">Revoke screen sharing for %1$s</string>
-
-
-
-
-    <string name="appaccess_error_save">Couldn’t save</string>
-    <string name="appaccess_error_load">Couldn’t read the app list</string>
-
-
-    <string name="appaccess_share_title">Share the screen of %1$s</string>
-    <string name="appaccess_share_body">This app is blocked. Screen sharing lets you share it on purpose; automatic reading and operation stay blocked.</string>
-    <string name="appaccess_share_allow">Allow screen sharing only</string>
-    <string name="appaccess_share_unblock">Remove from blocked</string>
-    <string name="appaccess_share_cancel">Cancel sharing</string>
-    <string name="appaccess_share_expired">Screen sharing permission expired. Take a new screenshot.</string>
-
-    <string name="appaccess_unavailable_title">App access unavailable</string>
-    <string name="appaccess_loading">Loading apps…</string>
-    <string name="appaccess_empty_search">No matching apps</string>
-    <string name="appaccess_clear_search">Clear search</string>
-    <string name="appaccess_empty_apps">No launchable apps found</string>
-    <string name="appaccess_all_apps">All apps</string>
-    <string name="appaccess_blocked_count">%1$d blocked</string>
+    <string name="appaccess_title">الوصول إلى التطبيقات</string>
+    <string name="appaccess_intro">اختر التطبيقات التي يمكن لـ ULTRON-PRO فتحها والتعامل معها.</string>
+    <string name="appaccess_unavailable">تعذر قراءة إعدادات الوصول إلى التطبيقات، لذا يُسمح بكل التطبيقات مؤقتًا. أعد الضبط لإعدادها من جديد.</string>
+    <string name="appaccess_reset">إعادة ضبط الوصول إلى التطبيقات</string>
+    <string name="appaccess_search">ابحث في التطبيقات</string>
+    <string name="appaccess_blocked">محظور</string>
+    <string name="appaccess_revoke_share">إلغاء مشاركة الشاشة لـ %1$s</string>
+    <string name="appaccess_error_save">تعذر الحفظ</string>
+    <string name="appaccess_error_load">تعذر قراءة قائمة التطبيقات</string>
+    <string name="appaccess_share_title">مشاركة شاشة %1$s</string>
+    <string name="appaccess_share_body">هذا التطبيق محظور. تتيح مشاركة الشاشة مشاركته عمداً؛ بينما يظلّ قراءته وتشغيله تلقائياً محظورين.</string>
+    <string name="appaccess_share_allow">السماح بمشاركة الشاشة فقط</string>
+    <string name="appaccess_share_unblock">إزالته من المحظور</string>
+    <string name="appaccess_share_cancel">إلغاء المشاركة</string>
+    <string name="appaccess_share_expired">انتهى إذن مشاركة الشاشة. التقط لقطة شاشة جديدة.</string>
+    <string name="appaccess_unavailable_title">الوصول إلى التطبيقات غير متاح</string>
+    <string name="appaccess_loading">جارٍ تحميل التطبيقات…</string>
+    <string name="appaccess_empty_search">لا توجد تطبيقات مطابقة</string>
+    <string name="appaccess_clear_search">مسح البحث</string>
+    <string name="appaccess_empty_apps">لم يُعثر على تطبيقات قابلة للتشغيل</string>
+    <string name="appaccess_all_apps">كل التطبيقات</string>
+    <string name="appaccess_blocked_count">تم حظر %1$d</string>
 </resources>

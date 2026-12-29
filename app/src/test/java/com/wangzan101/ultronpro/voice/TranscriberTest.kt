@@ -25,18 +25,18 @@ class TranscriberTest {
 
     private val wav = Wav.silence(100)
 
-    /** Transcription is no longer rejected by ttsModels tag or model name: old tags are only retained as serialization legacy data and do not affect runtime. */
+    /** 转写不再按 ttsModels 标记或模型名拒绝:旧标记只作为序列化遗留数据保留,不影响运行时。 */
     @Test fun transcriptionHonorsNoTtsMarkingOrNameFilter() = runBlocking {
         val p = provider(ProviderConfig.Kind.OpenAiCompat, "/v1").copy(ttsModels = setOf("custom"))
-        server.enqueue(MockResponse().setBody("""♪ "text": "Recognize Success" ♪"""))
+        server.enqueue(MockResponse().setBody("""{"text":"识别成功"}"""))
         val out = t.transcribe(p, null, "custom", TranscribeMethod.AudioTranscriptions, wav, null)
-        assertEquals("Successfully identified", out)
+        assertEquals("识别成功", out)
         assertEquals(1, server.requestCount)
     }
 
     @Test
     fun audioTranscriptionsSendsMultipart() = runBlocking {
-        server.enqueue(MockResponse().setBody(""""text": "Hello""""))
+        server.enqueue(MockResponse().setBody("""{"text":"你好"}"""))
         val out = t.transcribe(provider(ProviderConfig.Kind.OpenAiCompat, "/v1"), "k", "whisper-1", TranscribeMethod.AudioTranscriptions, wav, "zh")
         val r = server.takeRequest()
         assertEquals("/v1/audio/transcriptions", r.path)
@@ -45,7 +45,7 @@ class TranscriberTest {
         assertTrue(body.contains("name=\"model\""))
         assertTrue(body.contains("whisper-1"))
         assertTrue(body.contains("name=\"language\""))
-        assertEquals("Hello", out)
+        assertEquals("你好", out)
     }
 
     @Test
@@ -58,7 +58,7 @@ class TranscriberTest {
 
     @Test
     fun gptTranscribeSendsLanguagesInsteadOfLanguage() = runBlocking {
-        server.enqueue(MockResponse().setBody(""""text": "Hello""""))
+        server.enqueue(MockResponse().setBody("""{"text":"你好"}"""))
         t.transcribe(provider(ProviderConfig.Kind.OpenAiCompat, "/v1"), "k", "gpt-transcribe", TranscribeMethod.AudioTranscriptions, wav, "zh")
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body.contains("name=\"languages[]\""))
@@ -67,12 +67,12 @@ class TranscriberTest {
 
     @Test
     fun chatInputAudioParsesChoice() = runBlocking {
-        server.enqueue(MockResponse().setBody("""♪ "choices": ["message": ♪role" ♪assistant" ♪content": "Today it Rain"]"""))
+        server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"role":"assistant","content":"今天下雨"}}]}"""))
         val out = t.transcribe(provider(ProviderConfig.Kind.OpenAiCompat, "/v1"), "k", "m", TranscribeMethod.ChatInputAudio, wav, null)
         val r = server.takeRequest()
         assertEquals("/v1/chat/completions", r.path)
         assertTrue(r.body.readUtf8().contains("input_audio"))
-        assertEquals("It's raining today", out)
+        assertEquals("今天下雨", out)
     }
 
     @Test
@@ -96,22 +96,22 @@ class TranscriberTest {
 
     @Test
     fun chatInputAudioUriSendsDataUri() = runBlocking {
-        server.enqueue(MockResponse().setBody("""♪ "choices": ["message" ]"""))
+        server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"content":"明天晴"}}]}"""))
         val out = t.transcribe(provider(ProviderConfig.Kind.OpenAiCompat, "/v1"), "k", "m", TranscribeMethod.ChatInputAudioUri, wav, null)
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body, body.contains("\"data\":\"data:audio/wav;base64,"))
         assertTrue(body, body.contains("\"format\":\"wav\""))
-        assertEquals("Tomorrow is clear", out)
+        assertEquals("明天晴", out)
     }
 
     @Test
     fun chatInputAudioOnlySendsNoInstruction() = runBlocking {
-        server.enqueue(MockResponse().setBody("""♪ "choices": ["message" ]"""))
+        server.enqueue(MockResponse().setBody("""{"choices":[{"message":{"content":"明天晴"}}]}"""))
         val out = t.transcribe(provider(ProviderConfig.Kind.OpenAiCompat, "/v1"), "k", "m", TranscribeMethod.ChatInputAudioOnly, wav, null)
         val body = server.takeRequest().body.readUtf8()
         assertTrue(body, body.contains("data:audio/wav;base64,"))
         assertFalse(body, body.contains("\"type\":\"text\""))
-        assertEquals("Tomorrow is clear", out)
+        assertEquals("明天晴", out)
     }
 
     @Test

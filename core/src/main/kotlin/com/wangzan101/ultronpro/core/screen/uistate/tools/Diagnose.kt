@@ -21,7 +21,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.session
 /** Diagnose blank, loading, locked, or protected screens; Needs to pass the lock screen level (no diagnostics on the locked screen). */
 internal class Diagnose(f: ScreenFamily) : ScreenTool(f, "diagnose") {
     override val verb = Verb.Diagnose
-    override val label = "Check the screen"
+    override val label = "检查屏幕"
     override val risk = Risk.Write
     override val def by lazy { ToolDef(name, describe()) }
 

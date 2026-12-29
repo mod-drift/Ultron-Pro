@@ -24,7 +24,7 @@ import kotlinx.serialization.json.put
 /** Tools that fail to be made, ask the user, or give to the user: the result brings the loop [Outcome]. */
 internal object EndNotDone : AgentTool {
     override val verb = Verb.EndNotDone
-    override val label = "Explain the reasons why it didn't work"
+    override val label = "说明没办成的原因"
     override val risk = Risk.Read
     override val def = ToolDef("end_not_done",
         Prompts.tool("end_not_done"),
@@ -46,7 +46,7 @@ internal object EndNotDone : AgentTool {
 
 internal object AskUser : AgentTool {
     override val verb = Verb.AskUser
-    override val label = "Let me ask you a question"
+    override val label = "问你一个问题"
     override val risk = Risk.Read
     override val def = ToolDef("ask_user",
         Prompts.tool("ask_user"),
@@ -68,7 +68,7 @@ internal object AskUser : AgentTool {
 /** Hands the user to operate the screen manually; To pass the lock screen level (users must operate on the screen). */
 internal object HandToUser : SurfaceAware {
     override val verb = Verb.HandToUser
-    override val label = "Please take over"
+    override val label = "请你接手"
     override val risk = Risk.Write
     override val withScreens = true
     override val def = ToolDef("hand_to_user",

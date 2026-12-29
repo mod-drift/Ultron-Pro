@@ -1,18 +1,18 @@
 # Third-party notices
 
-## Call function (calls/) implementation
+## 通话功能（calls/）实现
 
-- Source: https://github.com/DzsGatsby/FlashPhone（ULTRON-PRO)
+- Source: https://github.com/DzsGatsby/FlashPhone（ULTRON-PRO 的 Apache-2.0 fork）
 - License: Apache-2.0
-- Usage: Call functions (dial, answer, hang up, AI answer, manual takeover, PCM audio bridge, real-time voice client) according to upstream
-  Apache-2.0 licence for incorporation, involving:
+- Usage: 通话功能（拨号、接听、挂断、AI 接听、人工接管、PCM 音频桥、实时语音客户端）按上游
+  Apache-2.0 许可并入,涉及:
   - `app/src/main/java/com/wangzan101/ultronpro/calls/`
   - `app/src/main/java/com/wangzan101/ultronpro/cap/phone/shell/ShellCallAudio.kt`
   - `core/src/main/kotlin/com/wangzan101/ultronpro/core/calls/`
   - `app/src/test/java/com/wangzan101/ultronpro/calls/`
   - `app/src/test/java/com/wangzan101/ultronpro/cap/phone/shell/ShellCallAudioTest.kt`
   - `core/src/test/kotlin/com/wangzan101/ultronpro/core/mcp/McpCallToolsTest.kt`
-- Modifications:'s default greeting, etc., has been adjusted to ULTRON-PRO's "ULTRON-PRO AI Telephone Assistant", and the test determinations are synchronized.
+- Modifications: 默认问候语等产品文案按 ULTRON-PRO 调整为「ULTRON-PRO AI 电话助手」,相关测试断言随之同步。
 - Additional port: FlashPhone v1.1.6–v1.1.12 (through `8bcd8d89a20141f47d4d24c61debc42dabaa2676`):
   foreground voice briefing (`calls/briefing/`, `calls/ui/CallVoiceBriefingHost.kt`), call-bound DTMF
   (`CallDtmfExecutor`, `calls/ui/CallDtmfKeypad.kt`), protocol/ASR fixes and their unit/UI tests.
@@ -23,7 +23,7 @@
   existing call card and transcript role labels, with ownership/lifetime regressions.
 - Follow-up port: FlashPhone v1.1.14 (`4f61f27fc3fc7c5b71262e775090ee9724d8bb6b`) and v1.1.15
   (`9b7b8fb75d0323e33a2bdd6a38ebb417b058eb78`, including `b19eed6a73505adbfa766ec6f1e117ae1ed0df78`), background standby
-  recovery: a periodic, persisted JobScheduler check (`calls/CallStandbyRecoveryJob.kt`) that re-requests
+  recovery: a periodic, persisted JobScheduler check (`app/src/main/java/com/wangzan101/ultronpro/calls/CallStandbyRecoveryJob.kt`) that re-requests
   only the incoming standby the owner already granted, one start rule shared with the visible-resume
   path (`calls/CallStandbyPolicy.kt`), translated helper guidance, and the blocked-standby notification
   opening the existing standby checklist (`calls/CallStandbyService.kt`, `calls/ui/CallSettingsScreen.kt`,
@@ -36,14 +36,14 @@
   filters (`calls/ui/CallHistorySection.kt`), with their unit/UI tests. Adapted to ULTRON-PRO's existing
   task form, theme and translations; SIM choice, outgoing review and locked dialling are unchanged.
   FlashPhone's standalone dialer layout, recording storage/playback and persisted drafts are not included.
-- Service: Real-time voice walkers selected by the server in the voice directory (volcanic engine, OpenAIK2KT, or standard engine for "Identify + Dialogue Model + Read") with the certificate filled out by the user.
+- Service: 实时语音走用户在语音目录里选的服务商（火山引擎、OpenAI Realtime，或「识别 + 对话模型 + 朗读」的标准引擎），凭证由用户自己填写。
 
 ## scrcpy
 
 - Project: https://github.com/Genymobile/scrcpy
 - License: Apache-2.0
-- Usage: The method of obtaining the system context (ActivityThread/Context disguised as package name) as shell is similar to scrcpy.
-  Source file header saver:
+- Usage: 以 shell 身份取得系统上下文(ActivityThread / 伪装包名的 Context)的做法仿照 scrcpy。
+  源文件头部保留出处:
   - `app/src/main/java/com/wangzan101/ultronpro/cap/phone/shell/ShellContext.kt`
 
 ## Apache Commons Compress
@@ -51,7 +51,7 @@
 - Project: https://commons.apache.org/
 - Artifact: `org.apache.commons:commons-compress:1.28.0`
 - License: Apache-2.0
-- Usage: Dependent in the form of a library, used for streaming unpacking tar.gz of the sandbox root file system
+- Usage: 以库的形式依赖,用于流式解包沙箱根文件系统的 tar.gz
   (`core/src/main/kotlin/com/wangzan101/ultronpro/core/cap/sandbox/RootfsExtractor.kt`)。
 - NOTICE:
 
@@ -68,7 +68,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Project: https://bitbucket.org/snakeyaml/snakeyaml-engine
 - Artifact: `org.snakeyaml:snakeyaml-engine:2.10`
 - License: Apache-2.0
-- Usage: Dependent in the form of a library, parsing the YAML in the SKILL.md header when importing other skills
+- Usage: 以库的形式依赖,导入别家技能时解析 SKILL.md 头部的 YAML
   (`core/src/main/kotlin/com/wangzan101/ultronpro/core/learn/skills/SkillYaml.kt`)。
 
 ## Apache Commons Codec
@@ -76,7 +76,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Project: https://commons.apache.org/
 - Artifact: `commons-codec:commons-codec:1.19.0`
 - License: Apache-2.0
-- Usage: Transitive dependency of Apache Commons Compress.
+- Usage: Apache Commons Compress 的传递依赖。
 - NOTICE:
 
 ```
@@ -92,7 +92,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Project: https://commons.apache.org/
 - Artifact: `commons-io:commons-io:2.20.0`
 - License: Apache-2.0
-- Usage: Transitive dependency of Apache Commons Compress.
+- Usage: Apache Commons Compress 的传递依赖。
 - NOTICE:
 
 ```
@@ -108,7 +108,7 @@ The Apache Software Foundation (https://www.apache.org/).
 - Project: https://commons.apache.org/
 - Artifact: `org.apache.commons:commons-lang3:3.18.0`
 - License: Apache-2.0
-- Usage: Transitive dependency of Apache Commons Compress.
+- Usage: Apache Commons Compress 的传递依赖。
 - NOTICE:
 
 ```
@@ -119,27 +119,27 @@ This product includes software developed at
 The Apache Software Foundation (https://www.apache.org/).
 ```
 
-## Kotlin standard library
+## Kotlin 标准库
 
 - Project: https://kotlinlang.org/
 - Artifacts: `org.jetbrains.kotlin:kotlin-stdlib:2.1.20`、`kotlin-stdlib-common:2.1.20`、`kotlin-stdlib-jdk7:1.9.10`、
   `kotlin-stdlib-jdk8:1.9.10`;`org.jetbrains:annotations:23.0.0`
-- License: Apache-2.0 (according to respective POM)
-- Usage: Depend in the form of a library and enter APK.
+- License: Apache-2.0(依据各自 POM)
+- Usage: 以库的形式依赖,打进 APK。
 
 ## kotlinx.coroutines
 
 - Project: https://github.com/Kotlin/kotlinx.coroutines
 - Artifacts: `org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0`、`kotlinx-coroutines-core-jvm:1.9.0`、`kotlinx-coroutines-android:1.9.0`
-- License: Apache-2.0 (according to respective POM)
-- Usage: Depend in the form of a library and enter APK.
+- License: Apache-2.0(依据各自 POM)
+- Usage: 以库的形式依赖,打进 APK。
 
 ## kotlinx.serialization
 
 - Project: https://github.com/Kotlin/kotlinx.serialization
-- Artifacts: `org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3`, `kotlinx-serialization-json:1.7.3` (and their `-jvm` variants)
-- License: Apache-2.0 (according to respective POM)
-- Usage: Depend in the form of a library and enter APK.
+- Artifacts: `org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3`、`kotlinx-serialization-json:1.7.3`(及其 `-jvm` 变体)
+- License: Apache-2.0(依据各自 POM)
+- Usage: 以库的形式依赖,打进 APK。
 
 ## OpenTelemetry
 
@@ -159,27 +159,27 @@ The Apache Software Foundation (https://www.apache.org/).
 
 - Project: https://square.github.io/okhttp/
 - Artifact: `com.squareup.okhttp3:okhttp:4.12.0`
-- License: Apache-2.0 (according to POM)
-- Usage: dependency in the form of a library, used to access the model interface.
+- License: Apache-2.0(依据 POM)
+- Usage: 以库的形式依赖,用于访问模型接口。
 
 ## Okio
 
 - Project: https://github.com/square/okio/
 - Artifacts: `com.squareup.okio:okio:3.6.0`、`okio-jvm:3.6.0`
-- License: Apache-2.0 (according to respective POM)
-- Usage: OkHttp dependency.
+- License: Apache-2.0(依据各自 POM)
+- Usage: OkHttp 的依赖。
 
-## AndroidX (including Jetpack Compose)
+## AndroidX(含 Jetpack Compose)
 
 - Project: https://developer.android.com/jetpack/androidx
-- License: Apache-2.0 (according to respective POM; `androidx.compose:compose-bom:2024.12.01` is just a version list, without code)
-- Artifacts (release all AndroidX components in the runtime classpath):
+- License: Apache-2.0(依据各自 POM;`androidx.compose:compose-bom:2024.12.01` 只是版本清单,不含代码)
+- Artifacts(release 运行时类路径里的全部 AndroidX 组件):
   - Compose 1.7.6:`compose.runtime:runtime`、`runtime-saveable`;`compose.ui:ui`、`ui-geometry`、`ui-graphics`、`ui-text`、
     `ui-unit`、`ui-util`;`compose.foundation:foundation`、`foundation-layout`;`compose.animation:animation`、`animation-core`;
-    `compose.material:material-icons-core`, `material-ripple` (all above containing `-android` variants)
+    `compose.material:material-icons-core`、`material-ripple`(以上各含 `-android` 变体)
   - `compose.material3:material3:1.3.1`
   - `activity:activity`、`activity-ktx`、`activity-compose`:1.9.3
-  - `window:window`, `window-core`:1.3.0 (folding posture and hinge information)
+  - `window:window`、`window-core`:1.3.0(折叠姿态与铰链信息)
   - `lifecycle:*`(common、common-java8、livedata-core、process、runtime、runtime-compose、runtime-ktx、viewmodel、
     viewmodel-ktx、viewmodel-savedstate):2.8.3
   - `core:core`、`core-ktx`:1.13.1;`annotation:annotation`:1.8.1;`annotation-experimental`:1.4.1;
@@ -187,82 +187,82 @@ The Apache Software Foundation (https://www.apache.org/).
     `savedstate:savedstate`、`savedstate-ktx`:1.2.1;`emoji2:emoji2`:1.3.0;`profileinstaller`:1.3.1;
     `startup:startup-runtime`:1.1.1;`concurrent:concurrent-futures`:1.1.0;`autofill`:1.0.0;
     `customview:customview-poolingcontainer`:1.0.0;`graphics:graphics-path`:1.0.1;`interpolator`:1.0.0;
-    `tracing`: 1.0.0; `versionedparcelable`: 1.1.1; `webkit:webkit`: 1.12.1 (internal browser)
-- Usage: Interface and system component library, loaded into APK.
+    `tracing`:1.0.0;`versionedparcelable`:1.1.1;`webkit:webkit`:1.12.1(内置浏览器)
+- Usage: 界面与系统组件库,打进 APK。
 
 ## PRoot
 
 - Project: PRoot
-- Copyright: Copyright (C) 2015 STMicroelectronics (for the list of authors, see `AUTHORS` in the source code package)
-- License: GPL-2.0-or-later, see `licenses/GPL-2.0.txt` for the full text
+- Copyright: Copyright (C) 2015 STMicroelectronics(作者名单见源码包内 `AUTHORS`)
+- License: GPL-2.0-or-later,全文见 `licenses/GPL-2.0.txt`
 - Source: https://github.com/proot-me/proot/archive/refs/tags/v5.4.0.tar.gz
 - Version: 5.4.0
 - SHA-256 (source archive): 29248aac2a7ce10c3bd5ee5602742ec33b2532310ff9cf73b79f3c133e5a5f68
-- Usage: Standalone executable program. Compiled from the above source code by `tools/sandbox/build-native.sh` to
-  `app/src/main/jniLibs/arm64-v8a/libproot.so` with its loader `libproot_loader.so`, published with APK;
-  ULTRON-PRO runs it only in a subprocess, without linking it. Source address, version and validation values are recorded at `tools/sandbox/sources.lock`.
-  `libproot.so` does not embed loaders (space only) and runs using `libproot_loader.so` through `PROOT_LOADER`.
-- Modifications: Four patches were applied, also released under GPL-2.0-or-later:
-  `tools/sandbox/patches/proot-0001-exitkill.patch` (Track options plus `PTRACE_O_EXITKILL`:PRoot kill all tracked processes when exit);
-  `tools/sandbox/patches/proot-0002-seccomp-trap-enosys.patch` (repeated from seccomp filter to return with system called by SIGSYS
-  `-ENOSYS` and cancel the signal; faccessat2 with only `AT_EACCESS` logo changed to faccessat;
-  `tools/sandbox/patches/proot-0003-arm64-new-path-syscalls.patch` (arm64 system call number table added to the new lange call after statx:
-  faccessat2、fchmodat2 Make path conversion,execveat、openat2、io_uring_setup, New Mount interfaces and *xattrat/file_*attr Back `-ENOSYS`;
-  and amend the cross-border judgement of the call number check;
-  When `tools/sandbox/patches/proot-0004-link2symlink-fstat-nonfile.patch` (link2symlink extensions non-file describeors such as fstat conduits, patches, etc
-  Do not read uninitialized stat structures, change successful calls to failures.
-- Comes with the component uthash (BSD license, Copyright (c) Troy D. Hanson): the PRoot source tree references it as a submodule,
-  Only `care` extensions are available; the directory is empty in the source archive, and the ULTRON-PRO is compiled without `care`, so there is no uthash code in `libproot.so`.
+- Usage: 独立可执行程序。由 `tools/sandbox/build-native.sh` 从上述源码编译为
+  `app/src/main/jniLibs/arm64-v8a/libproot.so` 与其载入器 `libproot_loader.so`,随 APK 发布;
+  ULTRON-PRO 只以子进程方式运行它,不链接它。源码地址、版本与校验值同时记录在 `tools/sandbox/sources.lock`。
+  `libproot.so` 不内嵌载入器(只嵌空占位),运行时经 `PROOT_LOADER` 使用 `libproot_loader.so`。
+- Modifications: 打了四个补丁,同样以 GPL-2.0-or-later 发布:
+  `tools/sandbox/patches/proot-0001-exitkill.patch`(跟踪选项加上 `PTRACE_O_EXITKILL`:PRoot 退出时内核杀掉所有被跟踪的进程);
+  `tools/sandbox/patches/proot-0002-seccomp-trap-enosys.patch`(被 PRoot 之外的 seccomp 过滤器以 SIGSYS 拦下的系统调用改为返回
+  `-ENOSYS` 并取消信号;arm64 上只带 `AT_EACCESS` 标志的 faccessat2 改发成 faccessat);
+  `tools/sandbox/patches/proot-0003-arm64-new-path-syscalls.patch`(arm64 系统调用号表补上 statx 之后新增的带路径调用:
+  faccessat2、fchmodat2 做路径转换,execveat、openat2、io_uring_setup、新挂载接口与 *xattrat/file_*attr 返回 `-ENOSYS`;
+  并修正调用号查表的越界判断);
+  `tools/sandbox/patches/proot-0004-link2symlink-fstat-nonfile.patch`(link2symlink 扩展在 fstat 管道、套接字等非文件描述符时
+  不再读未初始化的 stat 结构、把成功的调用改成失败)。
+- 附带组件 uthash(BSD 许可证,Copyright (c) Troy D. Hanson):PRoot 源码树以子模块形式引用它,
+  只有 `care` 扩展用到;源码归档里该目录为空,ULTRON-PRO 的编译不包含 `care`,因此 `libproot.so` 里没有 uthash 的代码。
 
 ## talloc
 
 - Project: talloc (Samba)
 - Copyright: Copyright (C) Andrew Tridgell 2004;Copyright (C) Stefan Metzmacher 2006
-- License: LGPL-3.0-or-later, see `licenses/LGPL-3.0.txt` for the full text; LGPL-3.0 is an additional clause above GPL-3.0,
-  GPL-3.0 full text available at `licenses/GPL-3.0.txt`
+- License: LGPL-3.0-or-later,全文见 `licenses/LGPL-3.0.txt`;LGPL-3.0 是在 GPL-3.0 之上的附加条款,
+  GPL-3.0 全文见 `licenses/GPL-3.0.txt`
 - Source: https://www.samba.org/ftp/talloc/talloc-2.4.3.tar.gz
 - Version: 2.4.3
 - SHA-256 (source archive): dc46c40b9f46bb34dd97fe41f548b0e8b247b77a918576733c528e83abd854dd
-- Usage: Only compile `talloc.c` (unmodified) and statically link it into the independent executable program `libproot.so`; ULTRON-PRO itself does not link it.
-  All source codes and compiled scripts required for relinking are available at `tools/sandbox/`.
+- Usage: 只编译 `talloc.c`(未修改),静态链接进独立可执行程序 `libproot.so`;ULTRON-PRO 自身不链接它。
+  重新链接所需的全部源码与编译脚本见 `tools/sandbox/`。
 
 ## Alpine Linux
 
 - Project: https://alpinelinux.org/
-- Version: 3.22.7 (aarch64 minimal root file system), plus Python 3.12, Node 22, Pillow, pypdf and their dependencies
-- License: Each software package has its own license (GPL, LGPL, MIT, BSD, MPL, etc.); see the name, version and license of each software package.
-  The "open source permission" page for `app/src/main/assets/runtime/packages.json`, App is also listed individually
-- Usage: **Distributed with APK**, file `app/src/main/assets/runtime/rootfs.tar.xz`, by `tools/sandbox/build-runtime.py`
-  Generates when `tools/sandbox/runtime/sources.lock` takes and checks signatures from an official source of Alpine; ULTRON-PRO only runs its programs in a sub-process and does not link them.
-  GPL/LGPL/MPL Correlation source for packages(Alpine ..and the construction formula and upstream source code)Insert with Every Version `ultronpro-<Version>-gpl-sources.tar.gz`,
-  See `tools/sandbox/README.md` for practice.
+- Version: 3.22.7(aarch64 最小根文件系统),外加 Python 3.12、Node 22、Pillow、pypdf 及其依赖
+- License: 各软件包各自的许可证(GPL、LGPL、MIT、BSD、MPL 等);逐个软件包的名称、版本与许可证见
+  `app/src/main/assets/runtime/packages.json`,App 的「开源许可」页也逐个列出
+- Usage: **随 APK 发布**,文件 `app/src/main/assets/runtime/rootfs.tar.xz`,由 `tools/sandbox/build-runtime.py`
+  按 `tools/sandbox/runtime/sources.lock` 从 Alpine 官方源取得并核对签名后生成;ULTRON-PRO 只以子进程方式运行其中的程序,不链接它们。
+  GPL/LGPL/MPL 软件包的对应源码(Alpine 的构建配方与上游源码)随每个版本放进 `mika-<版本>-gpl-sources.tar.gz`,
+  做法见 `tools/sandbox/README.md`。
 
-## Guava ListenableFuture (introduced by AndroidX library)
+## Guava ListenableFuture(由 AndroidX 库引入)
 
 - Project: https://github.com/google/guava
-- Artifact: `com.google.guava:listenablefuture:1.0` — Apache-2.0 (based on Maven POM)
-- Usage: Used as a library dependency, its code has not been modified.
+- Artifact: `com.google.guava:listenablefuture:1.0` — Apache-2.0(依 Maven POM)
+- Usage: 作为库依赖使用,未修改其代码。
 
 ## XZ for Java
 
 - Project: https://tukaani.org/xz/java.html
 - Version: 1.10(org.tukaani:xz)
 - License: 0BSD(BSD Zero Clause License);Copyright (C) The XZ for Java authors and contributors
-- Usage: Unzip the built-in operating environment when starting for the first time.
+- Usage: 首次启动时解压自带的运行环境。
 
 ## ZXing
 
 - Project: https://github.com/zxing/zxing
 - Artifact: `com.google.zxing:core:3.5.3`
-- License: Apache-2.0 (according to Maven POM)
-- Usage: Dependent in the form of a library, its code has not been modified; only used to generate WeChat binding QR codes on Android.
+- License: Apache-2.0(依据 Maven POM)
+- Usage: 以库的形式依赖,未修改其代码;只用于在 Android 本机生成微信绑定二维码。
 
 ## commonmark-java
 
 - Project: https://github.com/commonmark/commonmark-java
 - Artifacts: `org.commonmark:commonmark:0.30.1`、`commonmark-ext-gfm-tables:0.30.1`、`commonmark-ext-gfm-strikethrough:0.30.1`
 - License: BSD-2-Clause
-- Usage: relies on it in library form without changing its code; interpret the Markdown answered in the dialogue into a syntax tree and display it by ULTRON-PRO's own interface code
+- Usage: 以库的形式依赖,未修改其代码;把对话里回答的 Markdown 解析成语法树,再由 ULTRON-PRO 自己的界面代码显示
   (`app/src/main/java/com/wangzan101/ultronpro/ui/MarkdownModel.kt`)。
 - License text:
 
@@ -297,7 +297,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Project: https://github.com/xtermjs/xterm.js
 - Version: `@xterm/xterm` 5.5.0, `@xterm/addon-fit` 0.10.0
 - License: MIT
-- Usage: Terminal emulator for the user terminal page, packaged with the APK in `app/src/main/assets/terminal/`.
+- Usage: 用户终端页面的终端仿真器，随 APK 打包在 `app/src/main/assets/terminal/`。
 
 ```
 Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
@@ -329,17 +329,17 @@ THE SOFTWARE.
 - Artifacts: `dev.rikka.shizuku:api:13.1.5`, `dev.rikka.shizuku:provider:13.1.5`
 - License: Apache-2.0
 - Usage: Library dependency used to optionally bind a local privileged user service when Shizuku is already installed, running, and authorized by the user.
-## MCP service brand logo (mcp/mcp-logos.json)
+## MCP 服务品牌 logo（mcp/mcp-logos.json）
 
-- Source: https://www.npmjs.com/package/simple-icons（Simple Icons, Nailed version 16.38.1 + 14.11.0 + 11.15.0）
-- License: 1KT 1.0 (indicated font) and brands (GitHub, Slack, OpenAI, Google, Notion, etc.) are still owned by their respective brands, only for the "connectable services" logo.
-- Usage: The brand outline path and official brand color in `app/src/main/assets/mcp/mcp-logos.json` are generated by `tools/mcp/build_logos.py` for `McpLogos` to render as a self-coloring vector icon in the service directory/list/management page.
+- Source: https://www.npmjs.com/package/simple-icons（Simple Icons, 钉死版本 16.38.1 + 14.11.0 + 11.15.0）
+- License: CC0 1.0（图标字形本体）;各品牌标志（GitHub、Slack、OpenAI、Google、Notion 等）仍归各自品牌所有,仅在此用于「可连接的服务」标识。
+- Usage: `app/src/main/assets/mcp/mcp-logos.json` 里的品牌轮廓 path 与官方品牌色,由 `tools/mcp/build_logos.py` 生成,供 `McpLogos` 在服务目录/列表/管理页渲染为自着色矢量图标。
 
-## MCP service brand logo supplementary set (mcp/mcp-logos.json)
+## MCP 服务品牌 logo 补充集（mcp/mcp-logos.json）
 
-- Source: https://www.npmjs.com/package/@lobehub/icons-static-svg（Lobe Icons, Nailed version 1.106.0）,Only fills an icon set not available AI/Search service (Cohere、Groq、xAI、Tencent Cloud Wait.
-- License: MIT; brands remain owned by their respective brands, only for the "connectable services" logo.
-- Usage: Same as above, take the single color path from `tools/mcp/build_logos.py` and write it into `app/src/main/assets/mcp/mcp-logos.json`.
+- Source: https://www.npmjs.com/package/@lobehub/icons-static-svg（Lobe Icons, 钉死版本 1.106.0）,只补上一节图标集没有的 AI/搜索服务（Cohere、Groq、xAI、Tencent Cloud 等）
+- License: MIT;各品牌标志仍归各自品牌所有,仅在此用于「可连接的服务」标识。
+- Usage: 同上,由 `tools/mcp/build_logos.py` 取单色 path 写进 `app/src/main/assets/mcp/mcp-logos.json`。
 
 ```text
 MIT License
@@ -368,16 +368,16 @@ SOFTWARE.
 ## sherpa-onnx
 
 - Project: https://github.com/k2-fsa/sherpa-onnx
-- Artifact: `sherpa-onnx-static-link-onnxruntime-2.0.3.aar` (GitHub Release v2.0.3, unmodified; placed in `app/libs/sherpa-onnx-2.0.3-static.aar`, SHA-256 see `app/libs/README.md`)
+- Artifact: `sherpa-onnx-static-link-onnxruntime-2.0.3.aar`(GitHub Release v2.0.3,未修改;放在 `app/libs/sherpa-onnx-2.0.3-static.aar`,SHA-256 见 `app/libs/README.md`)
 - License: Apache-2.0;Copyright (c) Xiaomi Corporation and the k2-fsa/sherpa-onnx contributors
-- Usage: Depends in the form of a library, its code has not been modified; native offline speech recognition (`OfflineRecognizer`). Only the native libraries of arm64-v8a are packaged.
+- Usage: 以库的形式依赖,未修改其代码;本机离线语音识别(`OfflineRecognizer`)。只打包 arm64-v8a 的原生库。
 
 ## ONNX Runtime
 
 - Project: https://github.com/microsoft/onnxruntime
-- Version: Officially built by sherpa-onnx 2.0.3 and statically linked into `libsherpa-onnx-jni.so`
+- Version: 由 sherpa-onnx 2.0.3 官方构建静态链接进 `libsherpa-onnx-jni.so`
 - License: MIT;Copyright (c) Microsoft Corporation
-- Usage: The inference engine of sherpa-onnx, released with sherpa-onnx without modification.
+- Usage: sherpa-onnx 的推理引擎,随 sherpa-onnx 一起发布,未修改。
 
 ```
 MIT License
@@ -403,11 +403,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## SenseVoice Small (offline recognition voice package)
+## SenseVoice Small(离线识别语音包)
 
-- Project: https://github.com/FunAudioLLM/SenseVoice(FunAudioLLM,Artemisian Laboratory of the Ali Baba Group);ONNX Convert:k2-fsa/sherpa-onnx
-- License: FunASR Model License 1.1 (FunASR Model Open Source Agreement 1.1); Copyright (C) 2023-2028 Alibaba Group
-- Usage: Not released with APK; after the user chooses to download the `sensevoice-small-int8` voice package in the settings, the model file and this license are saved on the mobile phone for local offline recognition. Model names and provenance are reserved per protocol 2.2.
+- Project: https://github.com/FunAudioLLM/SenseVoice(FunAudioLLM,阿里巴巴集团通义实验室);ONNX 转换:k2-fsa/sherpa-onnx
+- License: FunASR Model License 1.1(FunASR 模型开源协议 1.1);Copyright (C) 2023-2028 Alibaba Group
+- Usage: 不随 APK 发布;用户在设置里选择下载 `sensevoice-small-int8` 语音包后,模型文件和这份许可证一起存到手机上,用于本机离线识别。模型名称和出处按协议 2.2 保留。
 
 ```
 FunASR Model Open Source License Agreement
@@ -464,78 +464,78 @@ If you have any questions or comments regarding this agreement, please contact u
 Copyright © [2023-2028] [Alibaba Group]. All rights reserved.
 
 
-Open Source protocol for FunASR models
+FunASR 模型开源协议
 
-Version number: 1.1
+版本号：1.1
 
-All rights reserved (C) [2023-2028] [Ali Baba Group]Retention of title.
+版权所有 (C) [2023-2028] [阿里巴巴集团]。保留所有权利。
 
-Thank you for choosing the FunASR open source model. The FunASR open source model contains a series of free and open source industry models that allow you to use, modify, share and learn from the model.
+感谢您选择 FunASR 开源模型。FunASR 开源模型包含一系列免费且开源的工业模型，让大家可以使用、修改、分享和学习该模型。
 
-In order to ensure better community cooperation, we have drawn up the following agreement, which we hope you will read carefully and abide by.
+为了保证更好的社区合作，我们制定了以下协议，希望您仔细阅读并遵守本协议。
 
-1 definition
+1 定义
 
-For the purposes of this agreement, [FunASR software ] means the weight of the FunASR open source model and its derivatives, including those following Finetune; [ you ] means the person or organization that uses, modifys, shares and learns from [FunASR software ].
+本协议中，[FunASR 软件]指 FunASR 开源模型权重及其衍生品，包括 Finetune 后的模型；[您]指使用、修改、分享和学习[FunASR 软件]的个人或组织。
 
-2 licences and restrictions
+2 许可和限制
 
-2.1 License
+2.1 许可
 
-You can freely use, copy, modify and share [FunASR software ], subject to this agreement.
+您可以在遵守本协议的前提下，自由地使用、复制、修改和分享[FunASR 软件]。
 
-2.2 Limit
+2.2 限制
 
-You must indicate the source and author information when using, copying, modifying and sharing the [FunASR software ], and keep the name of the relevant model in [FunASR software ].
+您在使用、复制、修改和分享[FunASR 软件]时，必须注明出处以及作者信息，并保留[FunASR 软件]中相关模型名称。
 
-3 Liability and risk taking
+3 责任和风险承担
 
-[FunASRKT is used only as reference and learning, and does not assume any responsibility for any direct or indirect loss caused by the use or modification of [FunASRKT software ]. You should be personally at risk for the use and modification of [FunASR software ].
+[FunASR 软件]仅作为参考和学习使用，不对您使用或修改[FunASR 软件]造成的任何直接或间接损失承担任何责任。您对[FunASR 软件]的使用和修改应该自行承担风险。
 
-4 Community Code of Conduct
+4 社区行为准则
 
-4.1. Welcome to the exchange
+4.1 欢迎交流
 
-The community is open to interactive discussions between developers and users on [FunASR software.
+社区欢迎开发者与用户对[FunASR 软件]进行交流讨论。交流中请注意保持友好、礼貌和文明，以促进建设性的讨论和合作。
 
-4.2 Prohibited Acts
+4.2 禁止行为
 
-Such actions are considered to be contrary to the spirit of community cooperation.
+个人或组织用户不得对[FunASR 软件]进行无端诋毁、恶意抹黑或凭空谩骂。此类行为被视为违反社区合作精神。如被认定从事上述禁止行为，将视为自动放弃本协议下的所有许可。
 
-5 terminated
+5 终止
 
-If you violate any of the terms of this agreement, your permission will automatically terminate and you must stop using, copying, modifying and sharing [FunASR software ].
+如果您违反本协议的任何条款，您的许可将自动终止，您必须停止使用、复制、修改和分享[FunASR 软件]。
 
-6 Revision
+6 修订
 
-This agreement may be updated and revised from time to time. The revised protocol will be published at the [FunASR software official repository and will be automatically effective. If you continue to use, copy, modify and share [FunASR, ], you agree to the revised protocol.
+本协议可能会不时更新和修订。修订后的协议将在[FunASR 软件]官方仓库发布，并自动生效。如果您继续使用、复制、修改和分享[FunASR 软件]，即表示您同意修订后的协议。
 
-7 Other provisions
+7 其他规定
 
-This Agreement is governed by the law of /, / State. If any clause is found to be unlawful, invalid or unenforceable, it shall be deemed to have been deleted from this Agreement and the rest shall remain valid and binding.
+本协议受到[国家/地区] 的法律管辖。如果任何条款被裁定为不合法、无效或无法执行，则该条款应被视为从本协议中删除，而其余条款应继续有效并具有约束力。
 
-If you have any questions or comments on this agreement, please contact us.
+如果您对本协议有任何问题或意见，请联系我们。
 
-Copyright [2023-2028] [ Aribar Group ]. Retention interest.
+版权所有© [2023-2028] [阿里巴巴集团]。保留所有权利。
 ```
 
-## Dolphin Base (offline recognition voice package)
+## Dolphin Base(离线识别语音包)
 
-- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC branch and ONNX conversion:k2-fsa/sherpa-onnx
+- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC 分支与 ONNX 转换:k2-fsa/sherpa-onnx
 - License: Apache-2.0;Copyright 2025 DataoceanAI
-- Usage: Not released with APK; after the user downloads the `dolphin-base-ctc-int8` voice package, the model file and the full text of the license are saved on the mobile phone for local offline recognition.
+- Usage: 不随 APK 发布;用户下载 `dolphin-base-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
 
-## Dolphin Small (offline recognition voice package)
+## Dolphin Small(离线识别语音包)
 
-- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC branch and ONNX conversion:k2-fsa/sherpa-onnx
+- Project: https://github.com/DataoceanAI/Dolphin(DataoceanAI);CTC 分支与 ONNX 转换:k2-fsa/sherpa-onnx
 - License: Apache-2.0;Copyright 2025 DataoceanAI
-- Usage: Not released with APK; after the user downloads the `dolphin-small-ctc-int8` voice package, the model file and the full text of the license are saved on the mobile phone for local offline recognition.
+- Usage: 不随 APK 发布;用户下载 `dolphin-small-ctc-int8` 语音包后,模型文件和许可证全文一起存到手机上,用于本机离线识别。
 
-## Whisper (offline recognition voice package)
+## Whisper(离线识别语音包)
 
-- Project: https://github.com/openai/whisper;ONNX conversion:k2-fsa/sherpa-onnx
+- Project: https://github.com/openai/whisper;ONNX 转换:k2-fsa/sherpa-onnx
 - License: MIT;Copyright (c) 2022 OpenAI
-- Usage: Not released with APK; after the user downloads the `whisper-base-int8` or `whisper-small-int8` voice package, the model file and this license are saved on the mobile phone for local offline recognition.
+- Usage: 不随 APK 发布;用户下载 `whisper-base-int8` 或 `whisper-small-int8` 语音包后,模型文件和这份许可证一起存到手机上,用于本机离线识别。
 
 ```
 MIT License
@@ -561,22 +561,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Tailscale(tsnet) and its Go dependencies
+## Tailscale(tsnet)及其 Go 依赖
 
 - Project: https://github.com/tailscale/tailscale
-- Version: tailscale.com v1.106.4 (see `companions/tailscale/go.sum` for dependent versions)
+- Version: tailscale.com v1.106.4(依赖版本见 `companions/tailscale/go.sum`)
 - Copyright: Copyright (c) 2020 Tailscale Inc & contributors.
-- License: BSD-3-Clause; the original license texts of the Go standard library and each dependent module (BSD-3-Clause, MIT, Apache-2.0, etc.) are all included in
-  `app/src/main/assets/licenses/Tailscale.txt` (generated by a program compiled by `companions/tailscale/notices.py`).
-- Usage: `companions/tailscale` compiled and published with APK by `libultronts.so`, and operated with ULTRON-PRO in subprocesses on a remote page "Use Tailscale"
-  Don't link it.
+- License: BSD-3-Clause;Go 标准库与各依赖模块(BSD-3-Clause、MIT、Apache-2.0 等)的许可证原文全部收在
+  `app/src/main/assets/licenses/Tailscale.txt`(由 `companions/tailscale/notices.py` 按编出的程序生成)。
+- Usage: `companions/tailscale` 编译为 `libmikats.so`(arm64)随 APK 发布,远程页「用 Tailscale」时 ULTRON-PRO 以子进程运行它,
+  不链接它。
 
 ## models.dev
 
 - Project: https://models.dev
 - License: MIT
-- The model information (text, diagram, tool call, think) embedded in Usage: is generated by models.dev data, which is used only to fill fields not given in the list of service providers ' models:
-  - `core/src/main/resources/models/catalog.json` (generated by `tools/models/refresh-catalog.py`)
+- Usage: 内置的模型资料(上下文、看图、工具调用、思考)由 models.dev 的数据生成,只补服务商模型列表没给的字段:
+  - `core/src/main/resources/models/catalog.json`(由 `tools/models/refresh-catalog.py` 生成)
 
 ```
 MIT License
@@ -607,7 +607,7 @@ SOFTWARE.
 - Project: https://jsoup.org/
 - Artifact: `org.jsoup:jsoup:1.18.3`
 - License: MIT
-- Usage: Dependent in the form of a library, its code has not been modified; web_fetch parses HTML into readable text when fetching the page directly
+- Usage: 以库的形式依赖,未修改其代码;web_fetch 直接取页面时把 HTML 解析成可读文字
   (`core/src/main/kotlin/com/wangzan101/ultronpro/core/search/HtmlReader.kt`)。
 - License text:
 
@@ -636,26 +636,25 @@ IN THE SOFTWARE.
 - Project: https://github.com/chrisbanes/haze
 - Artifact: `dev.chrisbanes.haze:haze:1.2.2`
 - License: Apache-2.0
-- Usage: Dependent in the form of a library, its code has not been modified; the search box at the bottom of the sidebar and the glass effect of the new dialogue (blurring the dialogue list scrolled behind)
+- Usage: 以库的形式依赖,未修改其代码;侧栏底部搜索框和新对话的玻璃效果(模糊后面滚过的对话列表)
   (`app/src/main/java/com/wangzan101/ultronpro/chat/ui/DrawerGlass.kt`)。
 
 ## Tesseract4Android
 
 - Project: https://github.com/adaptech-cz/Tesseract4Android
-- Artifact: `tesseract4android-4.9.0.aar` (JitPack, unmodified; placed in `app/libs/`, SHA-256 see `app/libs/README.md`)
-- License: Apache-2.0; includes Tesseract OCR (Apache-2.0), Leptonica (BSD-2-Clause), libpng (libpng license), libjpeg (IJG license)
+- Artifact: `tesseract4android-4.9.0.aar`(JitPack,未修改;放在 `app/libs/`,SHA-256 见 `app/libs/README.md`)
+- License: Apache-2.0;内含 Tesseract OCR(Apache-2.0)、Leptonica(BSD-2-Clause)、libpng(libpng license)、libjpeg(IJG license)
 
 ## tessdata_fast (uig)
 
 - Project: https://github.com/tesseract-ocr/tessdata_fast
-- Artifact: `uig.traineddata` (unmodified; placed in `app/src/main/assets/tessdata/`)
+- Artifact: `uig.traineddata`(未修改;放在 `app/src/main/assets/tessdata/`)
 - License: Apache-2.0
 
-## ULTRON-PRO brand asset script
+### ULTRON-PRO 品牌资源脚本
 
-- Source: derivative of the inherited ULTRON-PRO brand script (`tools/brand/build_icons.py`).
+- 来源：继承的 ULTRON-PRO 品牌脚本的衍生作品（`tools/brand/build_icons.py`）。
 - License: Apache-2.0
-- Usage: generates the original ULTRON-PRO launcher mark, notification icon, README logo and companion
-  logo from Python standard library code. The upstream copyright and license attribution remain in the
-  file header (`tools/brand/build_icons.py`).
-- Modifications: redrew the mark, palette and product name for ULTRON-PRO; no third-party film artwork.
+- 用途：用 Python 标准库生成 ULTRON-PRO 的启动图标、通知图标、README 标志和配套程序标志。
+  上游版权与许可证署名保留在文件头（`tools/brand/build_icons.py`）。
+- 修改：为 ULTRON-PRO 重绘标志、配色和产品名称；不含任何第三方影视作品图像。

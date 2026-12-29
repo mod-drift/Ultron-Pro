@@ -10,7 +10,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.security.MessageDigest
 
-/** Mini application directory (design draft §12.3): According to the skills market, miniapps/index.json and each package in a public warehouse; packages with incorrect hashes will not be accepted. */
+/** 小应用目录（设计稿 §12.3）：照技能市场，一个公开仓库里的 miniapps/index.json 和各个包；哈希不对的包不收。 */
 class MiniAppMarketTest {
     private val server = MockWebServer().apply { start() }
     private val market = MiniAppMarket(base = server.url("/"))
@@ -21,7 +21,7 @@ class MiniAppMarketTest {
     private val sha = MessageDigest.getInstance("SHA-256").digest(pkg).joinToString("") { "%02x".format(it) }
 
     private fun entry(name: String = "ledger", bytes: Long = pkg.size.toLong(), hash: String = sha) =
-        """{"name":"$name","title":"Ledger","description":"Record daily expenses","bytes":$bytes,"sha256":"$hash"}"""
+        """{"name":"$name","title":"账本","description":"记日常花销","bytes":$bytes,"sha256":"$hash"}"""
 
     private fun index(vararg rows: String) = """{"version":1,"apps":[${rows.joinToString(",")}]}"""
 
@@ -31,7 +31,7 @@ class MiniAppMarketTest {
     @Test fun listsEntries() {
         reply(index(entry(), entry(name = "price-watch")))
         val apps = market.list("author/apps")
-        assertEquals(listOf(MarketApp("ledger", "Account books", "Remember your daily expenses", pkg.size.toLong(), sha), MarketApp("price-watch", "Account books", "Remember your daily expenses", pkg.size.toLong(), sha)), apps)
+        assertEquals(listOf(MarketApp("ledger", "账本", "记日常花销", pkg.size.toLong(), sha), MarketApp("price-watch", "账本", "记日常花销", pkg.size.toLong(), sha)), apps)
         assertEquals("/author/apps/main/miniapps/index.json", server.takeRequest().path)
 
         reply(pkg)
@@ -42,10 +42,10 @@ class MiniAppMarketTest {
     @Test fun hashMismatchIsRejected() {
         reply(index(entry()))
         val app = market.list("a/b").single()
-        // The content was changed: the same size, the same size, the wrong Hash
+        // 内容被换过：大小一样、哈希不对
         reply(pkg.copyOf().also { it[it.size - 1] = 'X'.code.toByte() })
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", app) }
-        // Larger than registered
+        // 比登记的大
         reply(pkg + pkg)
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", app) }
     }
@@ -70,7 +70,7 @@ class MiniAppMarketTest {
             reply(bad)
             assertThrows(bad, IllegalArgumentException::class.java) { market.list("a/b") }
         }
-        // The names in the register don't even send a request when they're not in order
+        // 登记里写的名字不合规时连请求都不发
         assertThrows(IllegalArgumentException::class.java) { market.download("a/b", MarketApp("../x", "t", "d", 1, sha)) }
     }
 }

@@ -42,7 +42,7 @@ private const val ID_DESC = "Mini app id, e.g. ledger-3f9a (from miniapp_open wi
 internal object MiniAppOpen : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppOpen
-    override val label = "Open the mini app"
+    override val label = "打开小应用"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -119,7 +119,7 @@ internal object MiniAppOpen : AgentTool {
 internal object MiniAppQuery : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppQuery
-    override val label = "Check for small apps"
+    override val label = "查小应用"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -157,7 +157,7 @@ internal object MiniAppQuery : AgentTool {
 internal object MiniAppRun : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppRun
-    override val label = "Use small apps"
+    override val label = "用小应用"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -189,7 +189,7 @@ internal object MiniAppRun : AgentTool {
 internal object MiniAppUndo : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppUndo
-    override val label = "Undo changes in the mini app"
+    override val label = "撤销小应用里的改动"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -217,7 +217,7 @@ internal object MiniAppUndo : AgentTool {
 internal object MiniAppSave : AgentTool {
     override val capability: String get() = MINIAPP
     override val verb = Verb.MiniAppSave
-    override val label = "Save the app"
+    override val label = "保存小应用"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true

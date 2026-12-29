@@ -31,23 +31,23 @@ class TeachFilesTest {
 
     @Test fun traceStaysLocalUntilTheDraftIsRejectedOrAccepted() = runBlocking {
         val id = "c".repeat(32)
-        val secret = "The authentication code is 654321"
+        val secret = "验证码是 654321"
         val files = TeachFiles(tmp.root)
-        var session = TeachSession(id, "Sieve portal found", TeachPhase.Recording)
+        var session = TeachSession(id, "找到筛选入口", TeachPhase.Recording)
         session = TeachTrace.reduce(
             session,
-            TeachObservation(1_000, TeachEventKind.Text, "com.example.app", null, null, secret, "Authentication Code", "otp", true, 0),
+            TeachObservation(1_000, TeachEventKind.Text, "com.example.app", null, null, secret, "验证码", "otp", true, 0),
             "com.wangzan101.ultronpro",
         )
         session = TeachTrace.reduce(
             session,
-            TeachObservation(2_000, TeachEventKind.Click, "com.example.app", "com.example.Filter", "List", null, "Filter", null, false, 0),
+            TeachObservation(2_000, TeachEventKind.Click, "com.example.app", "com.example.Filter", "列表", null, "筛选", null, false, 0),
             "com.wangzan101.ultronpro",
         )
         files.save(session)
         val raw = File(tmp.root, "teach/session.json").readText()
         assertFalse(raw.contains("654321"))
-        assertTrue(raw.contains("Filter"))
+        assertTrue(raw.contains("筛选"))
 
         val skills = PersonalSkillFiles(File(tmp.root, "skills-root"))
         val drafted = TeachDraft.draft(session, TeachRoute.fold(session.steps, emptySet(), emptySet()) { it }, null, emptySet(), null, emptySet(), { false }, 5L)
@@ -88,9 +88,9 @@ class TeachFilesTest {
     @Test fun disclosureSaysARedactedSummaryMayBeUploaded() {
         val zh = ResFileTexts.chinese.strings.getValue("teach_disclosure")
         val en = ResFileTexts("values", Locale.ENGLISH).strings.getValue("teach_disclosure")
-        assertTrue(zh.contains("Send to Current Model"))
-        assertTrue(zh.contains("No upload"))
-        assertFalse(zh.contains("No network"))
+        assertTrue(zh.contains("发给当前模型"))
+        assertTrue(zh.contains("不会上传"))
+        assertFalse(zh.contains("不会联网"))
         assertTrue(en.contains("redacted summary"))
         assertTrue(en.contains("nothing is uploaded"))
         assertFalse(en.lowercase().contains("never online"))

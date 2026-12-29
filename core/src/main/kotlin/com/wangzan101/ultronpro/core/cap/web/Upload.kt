@@ -28,7 +28,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.withPortRef
  */
 internal object Upload : WebTool {
     override val verb = Verb.Upload
-    override val label = "Upload files"
+    override val label = "上传文件"
     override val risk = Risk.External
     override val gateTarget = GateTarget.FileControl
     override val logged = true

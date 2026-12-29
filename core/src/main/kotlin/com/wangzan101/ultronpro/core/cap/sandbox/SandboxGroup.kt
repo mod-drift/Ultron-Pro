@@ -52,7 +52,7 @@ private fun ok(r: ToolExecution) = r.content["ok"] == JsonPrimitive(true)
 
 internal object RunCommand : SandboxTool {
     override val verb = Verb.RunCommand
-    override val label = "Process files"
+    override val label = "处理文件"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val composite = true
@@ -76,7 +76,7 @@ internal object RunCommand : SandboxTool {
 
 internal object RunBundledScript : SandboxTool {
     override val verb = Verb.RunBundledScript
-    override val label = "Run the built-in script"
+    override val label = "运行自带脚本"
     override val risk = Risk.Write
     override val composite = true
     override val logged = true
@@ -98,7 +98,7 @@ internal object RunBundledScript : SandboxTool {
 
 internal object ReadFile : SandboxTool {
     override val verb = Verb.ReadFile
-    override val label = "Read the file"
+    override val label = "读文件"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("read_file",
@@ -119,7 +119,7 @@ internal object ReadFile : SandboxTool {
 
 internal object WriteFile : SandboxTool {
     override val verb = Verb.WriteFile
-    override val label = "Write files"
+    override val label = "写文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -143,7 +143,7 @@ internal object WriteFile : SandboxTool {
 
 internal object EditFile : SandboxTool {
     override val verb = Verb.EditFile
-    override val label = "Modify the file"
+    override val label = "改文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -168,7 +168,7 @@ internal object EditFile : SandboxTool {
 
 internal object ListFiles : SandboxTool {
     override val verb = Verb.ListFiles
-    override val label = "List files"
+    override val label = "列出文件"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("list_files",
@@ -187,7 +187,7 @@ private const val JOB_ID = "jobId returned by run_command with background true."
 
 internal object JobStatus : SandboxTool {
     override val verb = Verb.JobStatus
-    override val label = "View background commands"
+    override val label = "查看后台命令"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_status", Prompts.tool("job_status"), mapOf(
@@ -199,7 +199,7 @@ internal object JobStatus : SandboxTool {
 
 internal object JobOutput : SandboxTool {
     override val verb = Verb.JobOutput
-    override val label = "Read background command output"
+    override val label = "读后台命令输出"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_output", Prompts.tool("job_output"), mapOf(
@@ -216,7 +216,7 @@ internal object JobOutput : SandboxTool {
 
 internal object JobStop : SandboxTool {
     override val verb = Verb.JobStop
-    override val label = "Stop background commands"
+    override val label = "停止后台命令"
     override val risk = Risk.Write
     override val def = ToolDef("job_stop", Prompts.tool("job_stop"), mapOf(
         "jobId" to str(JOB_ID),
@@ -228,7 +228,7 @@ internal object JobStop : SandboxTool {
 
 internal object SearchFiles : SandboxTool {
     override val verb = Verb.SearchFiles
-    override val label = "Search files"
+    override val label = "搜索文件"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("search_files",
@@ -251,7 +251,7 @@ internal object SearchFiles : SandboxTool {
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "Submit the documents"
+    override val label = "交文件"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -281,7 +281,7 @@ private fun output(text: String, place: Place? = null, authored: String? = null)
  */
 internal object ViewImage : SandboxTool {
     override val verb = Verb.ViewImage
-    override val label = "Look at the picture"
+    override val label = "看图"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("view_image",

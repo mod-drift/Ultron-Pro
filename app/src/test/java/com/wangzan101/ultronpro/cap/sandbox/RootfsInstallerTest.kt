@@ -23,7 +23,7 @@ import java.nio.file.LinkOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 
-/** The built-in running environment is replaced by a small package made by the host tar and compressed by xz; not connected to the Internet. */
+/** 自带的运行环境换成用宿主 tar 现做、再用 xz 压的小包;不联网。 */
 class RootfsInstallerTest {
     @get:Rule val texts = ChineseTexts()
 
@@ -90,7 +90,7 @@ class RootfsInstallerTest {
         expectFailure { installer(client = null).install { _, _ -> } }
         assertEquals(InstallStep.Extract, state.completedStep())
         assertTrue(state.status.value is SandboxStatus.Broken)
-        // Rereading status is not ready
+        // 重新读状态(像进程重启那样)也不是就绪
         assertTrue(SandboxState(dirs, File(tmp, "files/sandbox-settings.json")) { listOf("arm64-v8a") }.status.value is SandboxStatus.Broken)
         val steps = mutableListOf<InstallStep>()
         installer().install { s, _ -> steps += s }
@@ -101,7 +101,7 @@ class RootfsInstallerTest {
 
     @Test
     fun interruptedExtractionStartsOver() = runBlocking {
-        // Like a process being killed during unpacking: recording stops at Check, leaving half rootfs.new
+        // 像进程在解包中被杀那样:记录停在 Check,留下半个 rootfs.new
         installer().install { _, _ -> }
         state.markStep(InstallStep.Check)
         File(dirs.root, "rootfs.new/half").apply { parentFile?.mkdirs() }.writeText("x")
@@ -145,7 +145,7 @@ class RootfsInstallerTest {
     @Test
     fun upgradeKeepsHomeAndReinstallsUserPackagesOnce() = runBlocking {
         installer().install { _, _ -> }
-        // This version was pre-enabled: the directory is still in the root file system, the user has its own apk add through ffmpeg
+        // 这版之前装的:家目录还在根文件系统里,用户自己 apk add 过 ffmpeg
         File(dirs.rootfs, "root/.profile").writeText("export A=1\n")
         File(dirs.rootfs, "etc/apk/world").appendText("ffmpeg\n")
         val asked = mutableListOf<List<String>>()
@@ -158,7 +158,7 @@ class RootfsInstallerTest {
         assertFalse(File(dirs.root, "apk-restore").exists())
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)
 
-        // - One more upgrade.:Home directory is not moved,From the new root file system /root Don't move.;world We don't have anything to load.
+        // 再升级一次:家目录不再搬,新根文件系统里的 /root 不动;world 没多出东西就不重装
         installer(bundle(makeBundle("three"), version = "v3"), restore = restore).install { _, _ -> }
         assertEquals("export A=1\n", File(dirs.home, ".profile").readText())
         assertEquals(2, asked.size)
@@ -195,12 +195,12 @@ class RootfsInstallerTest {
         expectFailure { installer(free = 10L shl 20).install { _, _ -> } }
         assertEquals(0, opens)
         assertEquals(null, state.completedStep())
-        assertTrue((state.status.value as SandboxStatus.Broken).reason.contains("Insufficient available space"))
+        assertTrue((state.status.value as SandboxStatus.Broken).reason.contains("可用空间不足"))
     }
 
     @Test
     fun selfTestFailureStopsAtCheck() = runBlocking {
-        expectFailure { installer(selfTest = 125 to "ULTRON:  cannot exec\n").install { _, _ -> } }
+        expectFailure { installer(selfTest = 125 to "ULTRON: cannot exec\n").install { _, _ -> } }
         assertEquals(0, opens)
         assertEquals(null, state.completedStep())
         assertTrue(state.status.value is SandboxStatus.Broken)
@@ -226,8 +226,8 @@ class RootfsInstallerTest {
     }
 
     /**
-     * Writing files/sandbox/ (skill synchronization, running commands...) and resetting are mutually exclusive: reset and wait until the writing is finished before deleting it. No one will create a directory in it until half of it is deleted;
-     * The synchronization that was reset while waiting for permission is no longer written (the synchronization when the App is started on the real machine is hitting the reset, and the last rmdir reports ENOTEMPTY).
+     * 写 files/sandbox/ 的(技能同步、跑命令……)和重置互斥:重置等正在写的写完再删,删到一半没人往里建目录;
+     * 等许可期间被重置了的同步不再写(真机上 App 启动时的同步正撞上重置,最后的 rmdir 报 ENOTEMPTY)。
      */
     @Test
     fun resetWaitsForWritersAndLateSyncSkips() = runBlocking {
@@ -244,7 +244,7 @@ class RootfsInstallerTest {
         }
         writing.await()
         val reset = launch(kotlinx.coroutines.Dispatchers.IO) { installer().reset() }
-        // New writers are behind it when they reset the queue
+        // 重置排着队时新来的写者也排在它后面
         val late = launch(kotlinx.coroutines.Dispatchers.IO) {
             SkillsSync.sync(dirs, mapOf("skills/a/scripts/manifest.json" to "[]".toByteArray())) { state.status.value is SandboxStatus.Ready }
         }
@@ -276,7 +276,7 @@ class RootfsInstallerTest {
 
     private fun sha256(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
-    /** Small root file system: bin/sh, etc/marker, several files; host tar package and compress with xz. */
+    /** 小根文件系统:bin/sh、etc/marker、若干文件;宿主 tar 打包后用 xz 压。 */
     private fun makeBundle(marker: String): ByteArray {
         val src = Files.createTempDirectory(tmp.toPath(), "src").toFile()
         File(src, "bin").mkdirs()

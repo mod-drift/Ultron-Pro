@@ -31,7 +31,7 @@ import kotlinx.serialization.json.putJsonArray
 internal object VideoFrames : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoFrames
-    override val label = "Watch the video"
+    override val label = "看视频"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -75,7 +75,7 @@ internal object VideoFrames : AgentTool {
 internal object VideoInfoTool : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoInfo
-    override val label = "View video information"
+    override val label = "查看视频信息"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe
@@ -108,7 +108,7 @@ internal object VideoInfoTool : AgentTool {
 internal object VideoSave : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoSave
-    override val label = "Save the video"
+    override val label = "保存视频"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true
@@ -165,7 +165,7 @@ private fun failure(e: Throwable): ToolExecution = when (e) {
 internal object VideoGenerate : AgentTool {
     override val capability: String get() = VIDEO
     override val verb = Verb.VideoGenerate
-    override val label = "Generate video"
+    override val label = "生成视频"
     override val risk = Risk.Write
     override val offScreen = true
     override val logged = true

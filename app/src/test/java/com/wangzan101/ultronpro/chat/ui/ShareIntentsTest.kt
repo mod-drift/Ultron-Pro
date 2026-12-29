@@ -61,11 +61,11 @@ class ShareIntentsTest {
     @Test fun multipleShareAcceptsStreamsAndClipOnlyAndDeduplicates() {
         val uris = listOf("content://a/1", "content://a/2", "content://a/1")
         assertEquals(
-            ParsedShare.Files("Let's watch it together", listOf("content://a/1", "content://a/2"), "*/*", setOf("content://a/1", "content://a/2"), overLimit = 0),
+            ParsedShare.Files("一起看", listOf("content://a/1", "content://a/2"), "*/*", setOf("content://a/1", "content://a/2"), overLimit = 0),
             parseShareInput(
                 multiple = true,
                 type = "*/*",
-                text = "Let's watch it together",
+                text = "一起看",
                 streamUris = uris,
                 clipUris = uris,
                 clipItemCount = 3,
@@ -166,9 +166,9 @@ class ShareIntentsTest {
         )
     }
 
-    /** Remove the mark of the mini application page value from the shared words (the words copied from ULTRON-PRO may have them). */
+    /** 分享进来的字去掉小应用页面值的标记(从 Mika 拷出去的字可能带着)。 */
     @Test fun sharedTextDropsPageValueMarks() {
-        val copied = "Cha " + PageValues.mark("Milk")
-        assertEquals(ParsedShare.Text("Milk"), parseShareInput<String>(false, "text/plain", copied, emptyList(), emptyList(), 0, false))
+        val copied = "查 " + PageValues.mark("牛奶")
+        assertEquals(ParsedShare.Text("查 牛奶"), parseShareInput<String>(false, "text/plain", copied, emptyList(), emptyList(), 0, false))
     }
 }

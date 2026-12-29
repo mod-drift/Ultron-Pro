@@ -26,7 +26,7 @@ import kotlinx.serialization.json.put
 /** Search endpoints configured by the user directly search web pages; If it fails, explicitly send the model back to the browser without secretly switching services. */
 internal object WebSearchTool : AgentTool {
     override val verb = Verb.WebSearch
-    override val label = "Search web pages"
+    override val label = "搜索网页"
     override val risk = Risk.Read
     override val offScreen = true
     override val concurrency = Concurrency.ParallelSafe

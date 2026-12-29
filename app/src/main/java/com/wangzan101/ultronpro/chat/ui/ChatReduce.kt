@@ -148,7 +148,8 @@ internal object ChatReduce {
     /** Explanation for the activity target: Change the package name to the app name, and leave only the domain name on the webpage (if the webpage fails to open, the target may be the entire URL with query parameters). */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
-        target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX)
+        listOf(SITE_PREFIX, "网站 ").any(target::startsWith) ->
+            listOf(SITE_PREFIX, "网站 ").first { target.startsWith(it) }.let { target.removePrefix(it) }
         target.startsWith("https://") || target.startsWith("http://") -> runCatching { java.net.URI(target).host }.getOrNull()
         com.wangzan101.ultronpro.core.tool.PACKAGE_NAME_RE.matches(target) -> appLabel(target)
         else -> target

@@ -50,7 +50,7 @@ private val LOCAL_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM
 
 internal object SetAlarm : PhoneTool {
     override val verb = Verb.SetAlarm
-    override val label = "Set an alarm clock"
+    override val label = "设闹钟"
     override val risk = Risk.Write
     override val entry = Entry.Alone
     override val logged = true
@@ -106,7 +106,7 @@ internal object SetAlarm : PhoneTool {
 
 internal object SetTimer : PhoneTool {
     override val verb = Verb.SetTimer
-    override val label = "Design timers"
+    override val label = "设计时器"
     override val risk = Risk.Write
     override val entry = Entry.Alone
     override val logged = true
@@ -139,7 +139,7 @@ internal object SetTimer : PhoneTool {
 /** Open the clock's alarm list on the ULTRON-PRO screen: check, delete, and change alarms all operate on that page. */
 internal object ShowAlarms : PhoneTool {
     override val verb = Verb.ShowAlarms
-    override val label = "Check the alarm clock"
+    override val label = "查看闹钟"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val logged = true
@@ -158,7 +158,7 @@ internal object ShowAlarms : PhoneTool {
 /** Open a new calendar pre-filled calendar page: Save the model clicked on that page, but nothing is saved here; Do not have calendar permissions. */
 internal object AddCalendarEvent : PhoneTool {
     override val verb = Verb.AddCalendarEvent
-    override val label = "Add a schedule"
+    override val label = "添加日程"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val showsScreenAfter = true
@@ -202,7 +202,7 @@ internal object AddCalendarEvent : PhoneTool {
  */
 internal object BulkAddCalendarEvents : PhoneTool {
     override val verb = Verb.BulkAddCalendarEvents
-    override val label = "Add schedules in bulk"
+    override val label = "批量添加日程"
     override val risk = Risk.Write
     override val entry = Entry.Alone
     override val offScreen = true

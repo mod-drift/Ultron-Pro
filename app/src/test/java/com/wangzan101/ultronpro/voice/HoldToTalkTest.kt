@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HoldToTalkTest {
-    /** Fake session: only remember how many times release and cancel have been called; the event is directly fed to [HoldToTalk.onEvent] by the test. */
+    /** 假会话:只记松开、取消各被调了几次;事件由测试直接喂给 [HoldToTalk.onEvent]。 */
     private class FakeSession(override val live: Boolean = true, override val unlimited: Boolean = false) : SpeechSession {
         override val events: Flow<SpeechEvent> = emptyFlow()
         var released = 0
@@ -25,10 +25,10 @@ class HoldToTalkTest {
     @Test
     fun partialShowsLive() {
         pressed()
-        hold.onEvent(SpeechEvent.Partial("Help me", "Tickets"))
+        hold.onEvent(SpeechEvent.Partial("帮我", "订票"))
         val s = hold.state.value as HoldToTalk.State.Listening
-        assertEquals("Help me", s.stable)
-        assertEquals("Tickets", s.tail)
+        assertEquals("帮我", s.stable)
+        assertEquals("订票", s.tail)
         assertTrue(s.live)
     }
 
@@ -38,23 +38,23 @@ class HoldToTalkTest {
         now = 2_000
         hold.release()
         assertEquals(1, session.released)
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
-        assertEquals(HoldToTalk.State.Done("Get me a ticket"), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
+        assertEquals(HoldToTalk.State.Done("帮我订票"), hold.state.value)
     }
 
     @Test
     fun cancelArmedDropsText() {
         val session = pressed()
         now = 2_000
-        hold.onEvent(SpeechEvent.Partial("Help me", "Tickets"))
+        hold.onEvent(SpeechEvent.Partial("帮我", "订票"))
         hold.drag(100f, 80f)
         assertTrue((hold.state.value as HoldToTalk.State.Listening).cancelArmed)
         hold.release()
         assertEquals(HoldToTalk.State.Idle, hold.state.value)
         assertEquals(1, session.cancelled)
         assertEquals(0, session.released)
-        // The results of the late arrival after the cancellation don't come out
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        // 取消以后迟到的结果不再冒出来
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         assertEquals(HoldToTalk.State.Idle, hold.state.value)
     }
 
@@ -71,12 +71,12 @@ class HoldToTalkTest {
         val session = pressed()
         now = 300
         hold.release()
-        // Too short to turn over the session: throw it away, you don't hear me
+        // 太短不交给会话去转(服务商的还要花额度):直接丢掉,当没听清
         assertEquals(0, session.released)
         assertEquals(1, session.cancelled)
         assertEquals(HoldToTalk.State.Problem(null), hold.state.value)
-        // The late session does not cover "unheard"
-        hold.onEvent(SpeechEvent.Final("Help me"))
+        // 会话迟到的结果不覆盖「没听清」
+        hold.onEvent(SpeechEvent.Final("帮我"))
         assertEquals(HoldToTalk.State.Problem(null), hold.state.value)
     }
 
@@ -93,7 +93,7 @@ class HoldToTalkTest {
 
     @Test
     fun minimumIsConfigurable() {
-        // The entry bar starts with a finger pressed 300 ms, counting 200 ms: in less than half a second
+        // 输入栏开始听时手指已经按了 300ms,只再数 200ms:合起来不到半秒才算太短
         val short = HoldToTalk(clock = { now }, minMs = 200)
         val session = FakeSession().also { short.press(it) }
         now = 250
@@ -112,13 +112,13 @@ class HoldToTalkTest {
         now = 60_000
         hold.tick()
         assertEquals(1, session.released)
-        // Later, tick. No repeat
+        // 到点以后再 tick 不重复收尾
         now = 61_000
         hold.tick()
         assertEquals(1, session.released)
     }
 
-    // Fluid recognition is not capped: after 60, listen to it again, unwind it, unwind it
+    // 流式识别不封顶:过了 60 秒照样听,不收尾,松开才收尾
     @Test
     fun unlimitedSessionKeepsListeningPastTheCap() {
         val session = FakeSession(unlimited = true).also { hold.press(it) }
@@ -138,11 +138,11 @@ class HoldToTalkTest {
         hold.release()
         hold.onEvent(SpeechEvent.Converting)
         assertEquals(HoldToTalk.State.Converting, hold.state.value)
-        // The server's engine may be late for a volume: no more listening when texting
+        // 服务商的引擎可能晚到一个音量:转文字时不再回到在听
         hold.onEvent(SpeechEvent.Level(0.5f))
         assertEquals(HoldToTalk.State.Converting, hold.state.value)
-        hold.onEvent(SpeechEvent.Final("Hello"))
-        assertEquals(HoldToTalk.State.Done("Hello"), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("你好"))
+        assertEquals(HoldToTalk.State.Done("你好"), hold.state.value)
     }
 
     @Test
@@ -150,7 +150,7 @@ class HoldToTalkTest {
         val session = pressed(live = false)
         now = 2_000
         hold.release()
-        // The tape recorder stops for a little while, the Converting incident is late; the moment it's released, the text should be turned and the position should not be flashed back
+        // 录音器停下要一小会儿,Converting 事件晚到;松开那一刻就该显示转文字,不闪回占位
         assertEquals(HoldToTalk.State.Converting, hold.state.value)
         assertEquals(1, session.released)
         hold.tick()
@@ -187,7 +187,7 @@ class HoldToTalkTest {
         pressed()
         now = 2_000
         hold.release()
-        hold.onEvent(SpeechEvent.Final("Okay"))
+        hold.onEvent(SpeechEvent.Final("好"))
         hold.reset()
         assertEquals(HoldToTalk.State.Idle, hold.state.value)
     }
@@ -203,19 +203,19 @@ class HoldToTalkTest {
 
     @Test
     fun earlyFinalWaitsForReleaseThenAppliesOnce() {
-        // The cell phone was self-identified and ended when it was pressed: hand over the finger before leaving
+        // 手机自带识别在手还按着时自己结束了:先不交出去,手指离开才算数
         val session = pressed()
         now = 2_000
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         val s = hold.state.value as HoldToTalk.State.Listening
         assertTrue(s.ended)
-        assertEquals("Get me a ticket", s.stable)
+        assertEquals("帮我订票", s.stable)
         now = 3_000
         hold.tick()
         assertTrue(hold.state.value is HoldToTalk.State.Listening)
         hold.release()
-        assertEquals(HoldToTalk.State.Done("Get me a ticket"), hold.state.value)
-        // The session has ended, no need to finish it; if you release it again, you will not hand it over again.
+        assertEquals(HoldToTalk.State.Done("帮我订票"), hold.state.value)
+        // 会话已经结束,不再去收尾;再松开一次也不重复交出
         assertEquals(0, session.released)
         hold.reset()
         hold.release()
@@ -227,7 +227,7 @@ class HoldToTalkTest {
         val session = pressed()
         now = 2_000
         hold.drag(100f, 80f)
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         assertTrue(hold.state.value is HoldToTalk.State.Listening)
         hold.release()
         assertEquals(HoldToTalk.State.Idle, hold.state.value)
@@ -238,7 +238,7 @@ class HoldToTalkTest {
     fun earlyFinalThenDragToCancelIsDropped() {
         pressed()
         now = 2_000
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         hold.drag(100f, 80f)
         assertTrue((hold.state.value as HoldToTalk.State.Listening).cancelArmed)
         hold.release()
@@ -250,10 +250,10 @@ class HoldToTalkTest {
         pressed()
         now = 2_000
         hold.drag(100f, 80f)
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         hold.drag(10f, 80f)
         hold.release()
-        assertEquals(HoldToTalk.State.Done("Get me a ticket"), hold.state.value)
+        assertEquals(HoldToTalk.State.Done("帮我订票"), hold.state.value)
     }
 
     @Test
@@ -271,15 +271,15 @@ class HoldToTalkTest {
     fun earlyFinalAppliedWhenTimeRunsOut() {
         pressed()
         now = 2_000
-        hold.onEvent(SpeechEvent.Final("Okay"))
+        hold.onEvent(SpeechEvent.Final("好"))
         now = 60_000
         hold.tick()
-        assertEquals(HoldToTalk.State.Done("Okay"), hold.state.value)
+        assertEquals(HoldToTalk.State.Done("好"), hold.state.value)
     }
 
     @Test
     fun pressWhileConvertingDropsTheOldSession() {
-        // Users re-press when the service provider transfers the card: the old one is cancelled, the new one is on the same page and the results are on the same page
+        // 服务商转写卡住时用户重新按:旧的那段取消,新的一段照常听、照常出结果
         val first = pressed(live = false)
         now = 2_000
         hold.release()
@@ -291,17 +291,17 @@ class HoldToTalkTest {
         now = 4_000
         hold.release()
         assertEquals(1, second.released)
-        hold.onEvent(SpeechEvent.Final("New"))
-        assertEquals(HoldToTalk.State.Done("New"), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("新的"))
+        assertEquals(HoldToTalk.State.Done("新的"), hold.state.value)
     }
 
     @Test
     fun joinRules() {
-        assertEquals("Hello", HoldToTalk.join("", "Hello"))
-        assertEquals("Get me a ticket", HoldToTalk.join("Help me", "Tickets"))
+        assertEquals("你好", HoldToTalk.join("", "你好"))
+        assertEquals("帮我订票", HoldToTalk.join("帮我", "订票"))
         assertEquals("book a train", HoldToTalk.join("book", "a train"))
-        assertEquals("Help me, book", HoldToTalk.join("Help me", "book"))
-        assertEquals("Okay, book the tickets", HoldToTalk.join("Okay", "Tickets"))
+        assertEquals("帮我 book", HoldToTalk.join("帮我", "book"))
+        assertEquals("好的，订票", HoldToTalk.join("好的，", "订票"))
         assertEquals("book ", HoldToTalk.join("book ", ""))
         assertEquals("book a", HoldToTalk.join("book ", "a"))
     }
@@ -314,8 +314,8 @@ class HoldToTalkTest {
         assertTrue((hold.state.value as HoldToTalk.State.Listening).sendArmed)
         hold.release()
         assertEquals(1, session.released)
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
-        assertEquals(HoldToTalk.State.Done("Get me a ticket", send = true), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
+        assertEquals(HoldToTalk.State.Done("帮我订票", send = true), hold.state.value)
     }
 
     @Test
@@ -325,19 +325,19 @@ class HoldToTalkTest {
         hold.aim(cancel = false, send = true)
         hold.aim(cancel = false, send = false)
         hold.release()
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
-        assertEquals(HoldToTalk.State.Done("Get me a ticket", send = false), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
+        assertEquals(HoldToTalk.State.Done("帮我订票", send = false), hold.state.value)
     }
 
     @Test
     fun sendArmedKeepsPendingResultAndSendsOnRelease() {
         pressed()
         now = 2_000
-        // The hand was still on the button, and the conversation ended: keep it, and release it on the "Lose it off, send it."
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        // 手还按着时会话先结束了:留着,松开在「松开 发送」上才直接发出
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         hold.aim(cancel = false, send = true)
         hold.release()
-        assertEquals(HoldToTalk.State.Done("Get me a ticket", send = true), hold.state.value)
+        assertEquals(HoldToTalk.State.Done("帮我订票", send = true), hold.state.value)
     }
 
     @Test
@@ -348,8 +348,8 @@ class HoldToTalkTest {
         hold.release()
         assertEquals(HoldToTalk.State.Converting, hold.state.value)
         assertEquals(1, session.released)
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
-        assertEquals(HoldToTalk.State.Done("Get me a ticket", send = true), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
+        assertEquals(HoldToTalk.State.Done("帮我订票", send = true), hold.state.value)
     }
 
     @Test
@@ -381,13 +381,13 @@ class HoldToTalkTest {
         now = 2_000
         hold.aim(cancel = false, send = true)
         hold.release()
-        hold.onEvent(SpeechEvent.Final("Get me a ticket"))
+        hold.onEvent(SpeechEvent.Final("帮我订票"))
         hold.reset()
-        // The last paragraph is unwinded on the "Leak Out" and not on the next one
+        // 上一段松开在「松开 发送」上,不影响下一段
         pressed()
         now = 4_000
         hold.release()
-        hold.onEvent(SpeechEvent.Final("And I'll order another one"))
-        assertEquals(HoldToTalk.State.Done("And I'll order another one", send = false), hold.state.value)
+        hold.onEvent(SpeechEvent.Final("再订一张"))
+        assertEquals(HoldToTalk.State.Done("再订一张", send = false), hold.state.value)
     }
 }

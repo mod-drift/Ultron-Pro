@@ -44,8 +44,8 @@ class TelegramStoreAndChannelTest {
     private val testAccount = TelegramAccount(
         botToken = "123456:ABCdefGHIjklMNOpqrsTUVwxyz",
         botId = 123456L,
-        botUsername = "ultronpro_test_bot",
-        botName = "ULTRON-PRO",
+        botUsername = "mika_test_bot",
+        botName = "Mika",
         ownerUserId = 777L,
         ownerChatId = 777L,
         ownerUsername = "owner",
@@ -78,14 +78,14 @@ class TelegramStoreAndChannelTest {
         assertFalse(store.canUnlock(peer.copy(peerId = "999")))
         assertFalse(store.canUnlock(peer.copy(threadId = "other-thread")))
         assertFalse(store.canUnlock(peer.copy(channelId = "wechat")))
-        // The news from the crowd can't be unlocked, nor can the master himself
+        // 群里的消息不能解锁，主人本人发的也不行
         assertFalse(store.canUnlock(peer.copy(group = "-100")))
 
-        // Turn off reception and stop unlocking immediately
+        // 关掉接收立刻停止解锁
         store.setEnabled(false)
         assertFalse(store.canUnlock(peer))
 
-        // The old thread can't be unlocked again
+        // 换了主人，旧线程不能再解锁
         store.setEnabled(true)
         assertTrue(store.canUnlock(peer))
         store.saveAccount(testAccount.copy(ownerUserId = 888L, ownerChatId = 888L))
@@ -163,7 +163,7 @@ class TelegramStoreAndChannelTest {
         )
         channel.pollOnce()
         assertTrue(received.isEmpty())
-        assertEquals(listOf("This message is not supported at this time, please send text or pictures.", "This message is not supported at this time, please send text or pictures."), notices.map { it.text })
+        assertEquals(listOf("这类消息暂不支持，请发文字或图片。", "这类消息暂不支持，请发文字或图片。"), notices.map { it.text })
         assertTrue(store.pending().isEmpty())
         reg.close()
     }
@@ -175,13 +175,13 @@ class TelegramStoreAndChannelTest {
         val peer = store.messagePeer(testAccount)!!
         fun sent(id: Int) = MockResponse().setBody("""{"ok":true,"result":{"message_id":$id,"chat":{"id":777,"type":"private"}}}""")
 
-        // Two tasks were registered in the same conversation, one in each
+        // 同一对话里两件任务先后登记,各有一条占位
         server.enqueue(sent(101)); server.enqueue(sent(102))
-        channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "ULTRON-PRO is thinking…"))
-        channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "ULTRON-PRO is thinking…"))
+        channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-1"), peer.threadId, "Mika is thinking…"))
+        channel.send(peer, Delivery.Notice(RunDeliveryIds.accepted("run-2"), peer.threadId, "Mika is thinking…"))
         server.takeRequest(); server.takeRequest()
 
-        // Outcome of first article: new article, first article, delete first item of his own (101), not later registered 102
+        // 第一件的结果:新发一条,再删第一件自己的占位(101),不是后登记的 102
         server.enqueue(sent(103)); server.enqueue(MockResponse().setBody("""{"ok":true,"result":true}"""))
         assertEquals(SendOutcome.Delivered, channel.send(peer, Delivery.Result(RunDeliveryIds.result("run-1"), peer.threadId, "Done!")))
         val result = server.takeRequest()
@@ -191,7 +191,7 @@ class TelegramStoreAndChannelTest {
         assertTrue(delete.path!!.endsWith("/deleteMessage"))
         assertTrue(delete.body.readUtf8().contains("\"message_id\":101"))
 
-        // The second question is also new, delete 102; it's also a service
+        // 第二件的提问同样新发,删 102;删不掉也算送达
         server.enqueue(sent(104))
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"ok":false,"error_code":400,"description":"message can't be deleted"}"""))
         assertEquals(SendOutcome.Delivered, channel.send(peer,
@@ -201,14 +201,14 @@ class TelegramStoreAndChannelTest {
         assertTrue(askDelete.path!!.endsWith("/deleteMessage"))
         assertTrue(askDelete.body.readUtf8().contains("\"message_id\":102"))
 
-        // Place taken: the results after the same mission are only new and no longer deleted
+        // 占位已取走:同一任务之后的结果只新发,不再删
         server.enqueue(sent(105))
         channel.send(peer, Delivery.Result(RunDeliveryIds.result("run-2"), peer.threadId, "Final"))
         assertTrue(server.takeRequest().path!!.endsWith("/sendMessage"))
         assertEquals(7, server.requestCount)
     }
 
-    /** Several pictures in a photo album are handed over to the task in the form of one line for each attachment. They are not downloaded or touched in the workspace. */
+    /** 一次相册的几张图按每个附件一行的写法交给任务,不真的下载、不碰工作区。 */
     private class RecordingImageFiles : TelegramImageFiles {
         val batches = mutableListOf<List<TelegramImageSource>>()
 
@@ -232,7 +232,7 @@ class TelegramStoreAndChannelTest {
         return """{"update_id":$updateId,"message":{"message_id":$messageId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}$captionPart,"media_group_id":"13657445564091206","photo":[{"file_id":"$fileId","width":100,"height":100}]}}"""
     }
 
-    /** A video in the album (same media_group_id as [albumUpdate]); [caption] may be hung on it when it is the description of the entire group. */
+    /** 相册里的一条视频(和 [albumUpdate] 同一个 media_group_id);[caption] 是整组的说明时可能挂在它上面。 */
     private fun videoUpdate(updateId: Long, messageId: Long, caption: String? = null): String {
         val captionPart = if (caption == null) "" else ",\"caption\":\"$caption\""
         return """{"update_id":$updateId,"message":{"message_id":$messageId,"from":{"id":777,"is_bot":false},"chat":{"id":777,"type":"private"}$captionPart,"media_group_id":"13657445564091206","video":{"file_id":"v1","width":640,"height":480,"duration":5}}}"""
@@ -257,12 +257,12 @@ class TelegramStoreAndChannelTest {
             albumUpdate(92, 3, "p3"),
         )
         server.enqueue(MockResponse().setBody(album))
-        // I'll see if I have any more copies after the last photo album
+        // 相册最后一张之后还会再看一眼有没有余下的几张
         server.enqueue(MockResponse().setBody(album))
 
         channel.pollOnce()
 
-        //Three pictures only count as one request: one sentence with three lines of attachments, not three tasks
+        // 三张图只算一次请求:一句话带三行附件,不是三个任务
         assertEquals(1, received.size)
         assertEquals(1, images.batches.size)
         assertEquals(listOf("p1", "p2", "p3"), images.batches.single().map { (it as DownloadTelegramImage).fileId })
@@ -285,12 +285,12 @@ class TelegramStoreAndChannelTest {
         val channel = TelegramChannel(store, api, log = {}, imageFiles = images)
         val reg = channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
 
-        // First round only the first album was taken, and the remaining two were in the next update (reissued with the first one)
+        // 第一轮只取到相册的第一张,余下两张在下一轮更新里(连同第一张一起重发)
         val first = albumUpdate(90, 1, "p1", caption = "compare these three")
         val all = updatesBody(first, albumUpdate(91, 2, "p2"), albumUpdate(92, 3, "p3"))
         server.enqueue(MockResponse().setBody(updatesBody(first)))
         server.enqueue(MockResponse().setBody(all))
-        // We'll check it out once and there's nothing new
+        // 收齐后再确认一次没有新的
         server.enqueue(MockResponse().setBody(all))
 
         channel.pollOnce()
@@ -300,7 +300,7 @@ class TelegramStoreAndChannelTest {
         assertEquals(3, images.batches.single().size)
         assertTrue(received[0].text.startsWith("compare these three"))
         assertEquals(93L, store.offset())
-        //The remaining two items will also be recorded as processed along with the first one, and no new tasks will be initiated when the update is reissued.
+        // 余下两张也跟着第一条记成已处理,更新重发时不会再各起一个任务
         assertTrue(store.hasMessage("tg-777-2"))
         assertTrue(store.hasMessage("tg-777-3"))
         reg.close()
@@ -374,7 +374,7 @@ class TelegramStoreAndChannelTest {
         reg.close()
     }
 
-    /** The album is mixed with videos: photos and instructions are normally synthesized into a mission, and the video is simply "not supported" and not treated as an entire set of photos. */
+    /** 相册里混着视频:照片和说明照常合成一个任务,视频那一条只回一句「暂不支持」,不把整组照片也判成不支持。 */
     @Test
     fun `a video among the album photos does not sink the photos`() = runBlocking {
         store.saveAccount(testAccount)
@@ -386,7 +386,7 @@ class TelegramStoreAndChannelTest {
         val channel = TelegramChannel(store, api, log = {}, imageFiles = images, reportImageFailure = { _, n -> notices += n })
         val reg = channel.start(ChannelInputSink { received += it })
 
-        // The album's description is on the first one in the group. The first one in the mix is probably video
+        // 相册的说明挂在组里的第一条上,混发时第一条可能正是视频
         val album = updatesBody(
             videoUpdate(90, 1, caption = "compare these two"),
             albumUpdate(91, 2, "p1"),
@@ -397,13 +397,13 @@ class TelegramStoreAndChannelTest {
 
         channel.pollOnce()
 
-        assertEquals(listOf("This message is not supported at this time, please send text or pictures."), notices.map { it.text })
+        assertEquals(listOf("这类消息暂不支持，请发文字或图片。"), notices.map { it.text })
         val texts = received.filterIsInstance<ChannelInput.Text>()
         assertEquals(1, texts.size)
         assertTrue(texts[0].text, texts[0].text.startsWith("compare these two"))
         assertEquals(listOf("p1", "p2"), images.batches.single().map { (it as DownloadTelegramImage).fileId })
         assertEquals(93L, store.offset())
-        // The video one is processed; the one that remains to be confirmed is the one on the mission
+        // 视频那一条记成已处理;待确认的只剩任务那一条
         assertTrue(store.hasMessage("tg-777-1"))
         assertEquals(1, store.pending().size)
         reg.close()
@@ -413,8 +413,8 @@ class TelegramStoreAndChannelTest {
         """{
             "ok": true,
             "result": [
-                {"update_id": $first, "message": {"message_id": 1, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@UltronPro_Test_Bot check battery"}},
-                {"update_id": ${first + 1}, "message": {"message_id": 2, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@ultronpro_test_bot hi"}},
+                {"update_id": $first, "message": {"message_id": 1, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@Mika_Test_Bot check battery"}},
+                {"update_id": ${first + 1}, "message": {"message_id": 2, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@mika_test_bot hi"}},
                 {"update_id": ${first + 2}, "message": {"message_id": 3, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "random chat"}},
                 {"update_id": ${first + 3}, "message": {"message_id": 4, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "and this?", "reply_to_message": {"message_id": 9, "from": {"id": 123456, "is_bot": true}, "chat": {"id": -100, "type": "supergroup"}, "text": "earlier answer"}}}
             ]
@@ -444,7 +444,7 @@ class TelegramStoreAndChannelTest {
         server.enqueue(groupUpdates(40))
         channel.pollOnce()
 
-        // The one that did not receive the @; the @ that returned the robot, remove the @ tag
+        // 没 @ 的那条不收;@ 了的、回复机器人的收下,去掉 @ 标记
         assertEquals(listOf("check battery", "hi"), received.take(2).map { it.text })
         assertTrue(received[2].text, received[2].text.startsWith("and this?"))
         assertTrue(received.all { it.peer.group == "-100" })
@@ -455,7 +455,7 @@ class TelegramStoreAndChannelTest {
         assertTrue(owner.threadId != stranger.threadId)
         assertEquals(stranger.threadId, received[2].peer.threadId)
 
-        // Send it back to the group, not to the owner's private conversation
+        // 回复发回群里,不发到主人的私聊
         server.enqueue(MockResponse().setBody("""{"ok":true,"result":{"message_id":50,"chat":{"id":-100,"type":"supergroup"}}}"""))
         assertEquals(SendOutcome.Delivered, channel.send(stranger, Delivery.Result("r1", stranger.threadId, "Hello")))
         val sent = generateSequence { server.takeRequest() }.first { it.path!!.endsWith("/sendMessage") }
@@ -476,20 +476,20 @@ class TelegramStoreAndChannelTest {
         reg.close()
     }
 
-    /** After the group message is recorded in the recipient book and before the task side confirms, the process is killed, and then the owner turns off the group chat switch: these messages will no longer be received, but each polling cannot be blocked. */
+    /** 群消息记进收件簿之后、任务侧确认之前进程被杀，随后主人关掉群聊开关：这几条不再收，但也不能卡住每一次轮询。 */
     @Test
     fun `pending group messages that are no longer accepted are dropped instead of stalling every poll`() = runBlocking {
         store.saveAccount(testAccount)
         store.setEnabled(true)
         store.groups.set(ChannelGroupPolicy(allowGroupMentions = true, allowAnyone = true))
-        // The incoming port is still unconfirmed: three are in the in-remand book
+        // 收件口收下了、任务侧还没确认:收件簿里留着三条
         val first = channel.start(ChannelInputSink { })
         server.enqueue(groupUpdates(60))
         channel.pollOnce()
         assertEquals(3, store.pending().size)
         first.close()
 
-        // Then the master shut down the switch and re-enacted the wiretaps; the master's private letters arrived after that
+        // 之后主人关掉群聊开关,重新开始监听;主人的私信在这之后到了
         store.groups.set(ChannelGroupPolicy())
         val received = mutableListOf<ChannelInput>()
         val second = channel.start(ChannelInputSink { received += it })
@@ -501,7 +501,7 @@ class TelegramStoreAndChannelTest {
         val updates = channel.pollOnce()
         assertEquals(1, updates?.size)
         assertEquals(listOf("check my schedule"), received.map { (it as ChannelInput.Text).text })
-        // There's only three of the letters in the mailbook that just came in
+        // 收件簿里只剩刚收到的这条私信,群里的三条不在了
         assertEquals(listOf("check my schedule"), store.pending().map { it.text })
         second.close()
     }
@@ -522,7 +522,7 @@ class TelegramStoreAndChannelTest {
         val second = channel.start(ChannelInputSink { if (it is ChannelInput.Text) received += it })
         server.enqueue(MockResponse().setBody("""{"ok":true,"result":[]}"""))
         channel.pollOnce()
-        // The master's usual assignment. Two others are confirmed to be abandoned
+        // 主人的那条照常交给任务(还没确认),别人的两条确认丢弃
         assertEquals(listOf("777"), received.map { it.peer.peerId })
         assertEquals(listOf("777"), store.pending().map { it.peer.peerId })
         second.close()
@@ -543,14 +543,14 @@ class TelegramStoreAndChannelTest {
                 """{
                     "ok": true,
                     "result": [
-                        {"update_id": 60, "message": {"message_id": 1, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@ultronpro_test_bot"}},
-                        {"update_id": 61, "message": {"message_id": 2, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@ultronpro_test_bot", "reply_to_message": {"message_id": 9, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "look at this"}}}
+                        {"update_id": 60, "message": {"message_id": 1, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@mika_test_bot"}},
+                        {"update_id": 61, "message": {"message_id": 2, "from": {"id": 777, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "@mika_test_bot", "reply_to_message": {"message_id": 9, "from": {"id": 999, "is_bot": false}, "chat": {"id": -100, "type": "supergroup"}, "text": "look at this"}}}
                     ]
                 }""",
             ),
         )
         channel.pollOnce()
-        // Only @ took nothing: no "no support" or drop the deal; @ quoted someone else, and it was always taken
+        // 只 @ 了一下什么也没带:不回「暂不支持」,也不落盘;@ 的同时引用了别人的消息,照常收下引用的内容
         assertTrue(notices.map { it.text }.toString(), notices.isEmpty())
         assertEquals(listOf("look at this"), received.map { it.text })
         assertEquals(62L, store.offset())

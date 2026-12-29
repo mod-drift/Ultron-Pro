@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">Waiting %1$d · in memory %2$d</string>
-    <string name="proactive_learn_state_budget">Today’s budget for reading notifications is used up. Learning resumes tomorrow.</string>
-    <string name="proactive_learn_state_store">The topic store can’t be opened right now. It will try again later.</string>
-    <string name="proactive_learn_state_sending">sending a batch</string>
-    <string name="proactive_learn_last">last learned %1$s</string>
-    <string name="proactive_learn_never">nothing learned yet</string>
-    <string name="proactive_learn_apps">Apps to learn from</string>
-    <string name="proactive_learn_feed">Captured %1$d · learned %2$d · batches %3$d (failed %4$d) · topics kept %5$d, rejected %6$d</string>
-    <string name="proactive_learn_contacts_feed">Contacts %1$d · names %2$d · contact entries kept %3$d, rejected %4$d</string>
+    <string name="proactive_learn_state">待歸納 %1$d · 記憶體裡 %2$d</string>
+    <string name="proactive_learn_state_budget">今天讀取通知的預算用完了，歸納明天繼續。</string>
+    <string name="proactive_learn_state_store">話題庫現在打不開，稍後再試。</string>
+    <string name="proactive_learn_state_sending">正在發一批</string>
+    <string name="proactive_learn_last">上次歸納 %1$s</string>
+    <string name="proactive_learn_never">還沒歸納過</string>
+    <string name="proactive_learn_apps">從哪些 App 歸納</string>
+    <string name="proactive_learn_feed">收下 %1$d · 已歸納 %2$d · 批次 %3$d（失敗 %4$d）· 話題採納 %5$d，丟棄 %6$d</string>
+    <string name="proactive_learn_contacts_feed">聯絡人 %1$d · 名字 %2$d · 聯絡人歸類採納 %3$d，丟棄 %4$d</string>
 </resources>

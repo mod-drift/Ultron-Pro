@@ -11,13 +11,13 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Click on the fan-shaped entrance after opening the capsule: how to save the fixed four boxes, how to find out if you read it incorrectly, which buttons should be spelled out at this moment, and which dialogue should be sent to the four fixed boxes. Pure logic, no disk reading.
+ * 点开胶囊后的扇形入口:固定四格怎么存、读坏了怎么兜底,此刻该拼出哪几个按钮,固定四格发给哪个对话。纯逻辑,不读盘。
  */
 class CapsuleLauncherTest {
     @get:Rule val texts = ChineseTexts()
 
     private val idle = CapsuleView.Shown(CapsuleKind.Idle, "")
-    private val lastChat = CardView.Chat("c-old", title = "Tickets")
+    private val lastChat = CardView.Chat("c-old", title = "订票")
 
     private fun slots(items: List<ArcItem>) = items.filterIsInstance<ArcItem.Slot>().map { it.slot }
 
@@ -34,12 +34,12 @@ class CapsuleLauncherTest {
     }
 
     @Test fun miniAppSlotRoundTrips() {
-        // The little apps have the same number as the usual tasks.:`MiniApp:<Numbering>`
+        // 小应用那格和常用任务一样带编号:`MiniApp:<编号>`
         val mine = listOf(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Saved, "t1"), LaunchSlot(LaunchEntry.Type))
         assertEquals("MiniApp:ledger-3f9a,Talk,Saved:t1,Type", CapsuleLauncher.format(mine))
         assertEquals(mine, CapsuleLauncher.parse(CapsuleLauncher.format(mine)))
         assertEquals("MiniApp:ledger-3f9a", CapsuleLauncher.key(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a")))
-        // No number; old writings read as usual
+        // 没带编号认不出;旧的写法照旧读
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("AskScreen,Talk,Type,MiniApp:"))
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("AskScreen,Talk,Type,MiniApp"))
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("AskScreen,Talk,Type,Ledger:x"))
@@ -49,23 +49,23 @@ class CapsuleLauncherTest {
 
     @Test fun miniAppSlotShowsItsName() {
         val mine = listOf(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites))
-        // The name is read: In the name of the little app
-        val named = CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = true, miniApps = mapOf("ledger-3f9a" to "Recording"))
-        assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), "Recording"), named[0])
-        // Not yet read: The grid is left, the "Small App" is used to cover the floor, not deleted
+        // 名字读到了:用小应用的名字
+        val named = CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = true, miniApps = mapOf("ledger-3f9a" to "记账"))
+        assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), "记账"), named[0])
+        // 还没读到(null):格子照留,用「小应用」兜底,不当成删了
         val unknown = CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = true)
-        assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), "Small applications"), unknown[0])
-        // Read but not this little app: the same as the deleted usual task, and replace it with the default entry for the 4Gri
+        assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), "小应用"), unknown[0])
+        // 读到了但没有这个小应用(删了):和删掉的常用任务一样换成还不在四格里的默认入口
         val gone = CapsuleLauncher.resolve(mine, emptyList(), canTalk = true, miniApps = emptyMap())
         assertEquals(LaunchSlot(LaunchEntry.AskScreen), gone[0])
     }
 
     @Test fun brokenStringFallsBackToDefault() {
-        // Not four, duplicated, unrecognizable: default to whole portion, do not spell half portion
+        // 不是四个、有重复、认不出:整份回默认,不拼半份
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("AskScreen,Talk"))
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("Talk,Talk,Type,Favorites"))
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("x,y,z,w"))
-        // I don't recognize a regular job without a number
+        // 常用任务没带编号也认不出
         assertEquals(CapsuleLauncher.DEFAULT, CapsuleLauncher.parse("AskScreen,Talk,Type,Saved:"))
     }
 
@@ -77,7 +77,7 @@ class CapsuleLauncherTest {
     }
 
     @Test fun urgentClosesTheArc() {
-        // The fan is turned into an emergency when it's open: put it away; it's not an emergency or the fan is not open: it's not moving
+        // 扇形开着时变成急事:收起;不是急事、或扇形本来就没开:不动
         assertTrue(CapsuleLauncher.closesOnChange(true, CapsuleKind.NeedConfirm))
         assertFalse(CapsuleLauncher.closesOnChange(true, CapsuleKind.Running))
         assertFalse(CapsuleLauncher.closesOnChange(false, CapsuleKind.NeedConfirm))
@@ -88,31 +88,31 @@ class CapsuleLauncherTest {
         assertEquals(5, items.size)
         assertEquals(CapsuleLauncher.DEFAULT, slots(items))
         assertEquals(ArcItem.Hide, items.last())
-        // The label is a word for people to read
-        assertEquals(listOf("Ask this screen", "Talk", "Typing", "Common Tasks"), items.filterIsInstance<ArcItem.Slot>().map { it.label })
+        // 标签是给人看的字
+        assertEquals(listOf("问这一屏", "说话", "打字", "常用任务"), items.filterIsInstance<ArcItem.Slot>().map { it.label })
     }
 
     @Test fun runningAddsStatusOnTop() {
-        val view = CapsuleView.Shown(CapsuleKind.Running, "I'm working on it", count = 1)
-        val items = CapsuleLauncher.items(view, "Booking for Saturday", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true)
-        assertEquals(ArcItem.Status(CapsuleKind.Running, "Booking for Saturday"), items[0])
+        val view = CapsuleView.Shown(CapsuleKind.Running, "正在做", count = 1)
+        val items = CapsuleLauncher.items(view, "订周六的票", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true)
+        assertEquals(ArcItem.Status(CapsuleKind.Running, "订周六的票"), items[0])
         assertEquals(6, items.size)
         assertEquals(ArcItem.Hide, items.last())
     }
 
     @Test fun unseenResultStaysInTheArcAfterIdle() {
-        val done = CardRun(CapsuleRun("a", "c-a", TaskState.Succeeded("Okay"), goal = "I'll book two tickets for Saturday"), CapsuleKind.Done, "")
+        val done = CardRun(CapsuleRun("a", "c-a", TaskState.Succeeded("好了"), goal = "订周六的票\n两张"), CapsuleKind.Done, "")
         val items = CapsuleLauncher.items(idle, null, CapsuleLauncher.DEFAULT, emptyList(), canTalk = true, unseen = listOf(done))
-        assertEquals(ArcItem.Result(CapsuleKind.Done, "Booked Saturday tickets, two", "c-a"), items[0])
-        assertEquals("Look, we're gonna have to book the tickets on Saturday, two tickets, and we're done", CapsuleLauncher.statusLabel((items[0] as ArcItem.Result).status))
+        assertEquals(ArcItem.Result(CapsuleKind.Done, "订周六的票 两张", "c-a"), items[0])
+        assertEquals("看结果 · 订周六的票 两张 · 办好了", CapsuleLauncher.statusLabel((items[0] as ArcItem.Result).status))
         assertEquals(CapsuleLauncher.DEFAULT, slots(items))
-        // There's a new one running: progress, follow
-        val running = CapsuleView.Shown(CapsuleKind.Running, "I'm working on it", count = 1, runKey = "b")
-        val busy = CapsuleLauncher.items(running, "- Get toothpaste", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true, unseen = listOf(done))
-        assertEquals(listOf(ArcItem.Status(CapsuleKind.Running, "- Get toothpaste"), ArcItem.Result(CapsuleKind.Done, "Booked Saturday tickets, two", "c-a")), busy.take(2))
-        // The capsule is talking about that. It's only the state entrance
-        val lingering = CapsuleView.Shown(CapsuleKind.Done, "It's done", runKey = "a")
-        val once = CapsuleLauncher.items(lingering, "Booking for Saturday", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true, unseen = listOf(done))
+        // 有新的一件在跑:进度在上,结果跟着
+        val running = CapsuleView.Shown(CapsuleKind.Running, "正在做", count = 1, runKey = "b")
+        val busy = CapsuleLauncher.items(running, "买牙膏", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true, unseen = listOf(done))
+        assertEquals(listOf(ArcItem.Status(CapsuleKind.Running, "买牙膏"), ArcItem.Result(CapsuleKind.Done, "订周六的票 两张", "c-a")), busy.take(2))
+        // 胶囊此刻说的就是那件(还没停完):只有状态入口,不重复
+        val lingering = CapsuleView.Shown(CapsuleKind.Done, "办好了", runKey = "a")
+        val once = CapsuleLauncher.items(lingering, "订周六的票", CapsuleLauncher.DEFAULT, emptyList(), canTalk = true, unseen = listOf(done))
         assertTrue(once.none { it is ArcItem.Result })
     }
 
@@ -124,24 +124,24 @@ class CapsuleLauncherTest {
 
     @Test fun deletedSavedTaskFallsBackToDefault() {
         val mine = listOf(LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Saved, "t1"), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.OpenUltronPro))
-        val saved = listOf(RecommendedTask("t1", "Check the delivery", "Check the delivery for me"))
+        val saved = listOf(RecommendedTask("t1", "查快递", "帮我查快递"))
         val items = CapsuleLauncher.items(idle, null, mine, saved, canTalk = true)
         val got = items.filterIsInstance<ArcItem.Slot>()
-        // The deleted one: the first one is not at the four-legged default entrance
+        // 删了的那格:第一个还不在四格里的默认入口
         assertEquals(LaunchSlot(LaunchEntry.AskScreen), got[2].slot)
-        // The one that's still here with the task title
-        assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.Saved, "t1"), "Check the delivery"), got[1])
+        // 还在的那条用任务标题
+        assertEquals(ArcItem.Slot(LaunchSlot(LaunchEntry.Saved, "t1"), "查快递"), got[1])
         assertEquals(4, got.size)
     }
 
     @Test fun deletedSavedTaskNeverDropsAnEntry() {
-        // The default entry for this position is already in place: no bump, not many
+        // 这个位置的默认入口(打字)已经在别格:不撞、不少一格,换成还没用上的问这一屏
         val mine = listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.Favorites))
         assertEquals(
             listOf(LaunchEntry.Type, LaunchEntry.Talk, LaunchEntry.AskScreen, LaunchEntry.Favorites),
             slots(CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = true)).map { it.entry },
         )
-        // Two deleted: one each, and one without bumping into the other
+        // 删了两条:各自换一个,彼此也不撞
         val two = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Saved, "a"), LaunchSlot(LaunchEntry.Saved, "b"), LaunchSlot(LaunchEntry.Type))
         assertEquals(
             listOf(LaunchEntry.AskScreen, LaunchEntry.Talk, LaunchEntry.Favorites, LaunchEntry.Type),
@@ -150,12 +150,12 @@ class CapsuleLauncherTest {
     }
 
     @Test fun deletedSavedTaskUsesAnExtraOnceEveryDefaultIsTaken() {
-        // No need to speak when you don't have a voice: the other three default entrances are in Beagle, instead of the first one that hasn't been used
+        // 没开语音时说话用不了:另外三个默认入口都在别格,换成第一个还没用上的其他入口(新对话)
         val mine = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites), LaunchSlot(LaunchEntry.Saved, "gone"))
         assertEquals(listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites), LaunchSlot(LaunchEntry.NewChat)),
             CapsuleLauncher.resolve(mine, emptyList(), canTalk = false))
         assertEquals(4, slots(CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = false)).size)
-        // The default entrance is occupied, and the new conversation is in the booth: Go back
+        // 默认入口都占了、新对话也在别格:接着往后找(语音通话)
         val more = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Saved, "gone"))
         val noTalk = listOf(LaunchSlot(LaunchEntry.Favorites)) + more.drop(1)
         assertEquals(LaunchSlot(LaunchEntry.Talk), CapsuleLauncher.resolve(more, emptyList(), canTalk = true)[3])
@@ -173,7 +173,7 @@ class CapsuleLauncherTest {
         val items = CapsuleLauncher.items(idle, null, CapsuleLauncher.DEFAULT, emptyList(), canTalk = false)
         assertTrue(slots(items).none { it.entry == LaunchEntry.Talk })
         assertEquals(4, items.size)
-        // The one that was deleted was not a useless one
+        // 删了的那格不换成用不了的说话
         val mine = listOf(LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Saved, "gone"), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.OpenUltronPro))
         val swapped = CapsuleLauncher.items(idle, null, mine, emptyList(), canTalk = false)
         assertEquals(listOf(LaunchEntry.NewChat, LaunchEntry.AskScreen, LaunchEntry.Type, LaunchEntry.OpenUltronPro), slots(swapped).map { it.entry })
@@ -184,81 +184,81 @@ class CapsuleLauncherTest {
 
     @Test fun unpinningADeletedMiniAppFillsTheSlotWithAFreeEntry() {
         val mine = listOf(LaunchSlot(LaunchEntry.MiniApp, "ledger-3f9a"), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites))
-        // The box is stored as a default entry for the four gr when the application is deleted, as does the settings page, the fan by "deleted"
+        // 删小应用时那一格存成还不在四格里的默认入口,和设置页、扇形按「删了」算出来的一样
         assertEquals(CapsuleLauncher.resolve(mine, emptyList(), canTalk = true, miniApps = emptyMap()), CapsuleLauncher.unpin(mine, "ledger-3f9a", canTalk = true))
         assertEquals(LaunchSlot(LaunchEntry.AskScreen), CapsuleLauncher.unpin(mine, "ledger-3f9a", canTalk = true)[0])
-        // The usual application, the usual one, is still; return as it is when it's not nailed
+        // 别的小应用、常用任务那格不动;没钉着时原样返回
         val two = listOf(LaunchSlot(LaunchEntry.MiniApp, "a-0001"), LaunchSlot(LaunchEntry.MiniApp, "b-0002"), LaunchSlot(LaunchEntry.Saved, "t1"), LaunchSlot(LaunchEntry.Type))
         assertEquals(listOf(LaunchSlot(LaunchEntry.MiniApp, "a-0001"), LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.Saved, "t1"), LaunchSlot(LaunchEntry.Type)),
             CapsuleLauncher.unpin(two, "b-0002", canTalk = true))
         assertEquals(two, CapsuleLauncher.unpin(two, "c-0003", canTalk = true))
-        // You don't change "talk" to "talk" without saying it
+        // 没开语音时不换成「说话」
         val noAsk = listOf(LaunchSlot(LaunchEntry.AskScreen), LaunchSlot(LaunchEntry.MiniApp, "a-0001"), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.OpenUltronPro))
         assertEquals(LaunchSlot(LaunchEntry.Favorites), CapsuleLauncher.unpin(noAsk, "a-0001", canTalk = false)[1])
     }
 
     @Test fun tapLabelSaysTheCapsuleOpensShortcuts() {
-        // I've been able to see the screens, and I've been able to see them, and I've been able to see them
+        // 点了出扇形的样子:读屏说「展开入口」,不说「展开看这件事」
         for (kind in listOf(CapsuleKind.Idle, CapsuleKind.Running, CapsuleKind.Held, CapsuleKind.Done, CapsuleKind.Failed, CapsuleKind.KeptPage, CapsuleKind.Notice)) {
-            assertEquals(kind.name, "Expand the entrance", CapsuleLauncher.tapLabel(kind, noteOpensUltronPro = false))
+            assertEquals(kind.name, "展开入口", CapsuleLauncher.tapLabel(kind, noteOpensUltronPro = false))
         }
-        // It's urgent. When you hand it over, you can open the card as usual
+        // 急事、交到你手上时照旧直接展开卡片,说法不变
         for (kind in listOf(CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer, CapsuleKind.NeedTakeover, CapsuleKind.NeedStep, CapsuleKind.HandedOver)) {
-            assertEquals(kind.name, "Let's see this thing out", CapsuleLauncher.tapLabel(kind, noteOpensUltronPro = false))
+            assertEquals(kind.name, "展开看这件事", CapsuleLauncher.tapLabel(kind, noteOpensUltronPro = false))
         }
-        // The capsule is flashing and it opens, and it's always the same as before
-        assertEquals("Open ULTRON-PRO", CapsuleLauncher.tapLabel(CapsuleKind.Idle, noteOpensUltronPro = true))
+        // 胶囊上闪着一句、点它打开 ULTRON-PRO 时照旧
+        assertEquals("打开 ULTRON-PRO", CapsuleLauncher.tapLabel(CapsuleKind.Idle, noteOpensUltronPro = true))
     }
 
     @Test fun statusLabelReadsTheState() {
-        assertEquals("- Watch the progress. - Book the tickets on Saturday", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Running, "Booking for Saturday")))
-        assertEquals("Look, we're gonna have a Saturday ticket", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, "Booking for Saturday")))
-        assertEquals("Read the backstage pages", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.KeptPage, null)))
-        assertEquals("Check out the 3", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Notice, null, 3)))
-        assertEquals("Look, we're gonna have a Saturday ticket, and it's not working", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Failed, "Booking for Saturday")))
-        assertEquals("Check the results", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Cancelled, "Booking for Saturday")))
-        assertEquals("- Watch the progress. - Book the tickets on Saturday", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Held, "Booking for Saturday")))
+        assertEquals("看进度 · 订周六的票", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Running, "订周六的票")))
+        assertEquals("看结果 · 订周六的票 · 办好了", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, "订周六的票")))
+        assertEquals("看后台网页", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.KeptPage, null)))
+        assertEquals("看提醒 · 3 条", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Notice, null, 3)))
+        assertEquals("看结果 · 订周六的票 · 没办成", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Failed, "订周六的票")))
+        assertEquals("看结果 · 订周六的票 · 已停止", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Cancelled, "订周六的票")))
+        assertEquals("看进度 · 订周六的票", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Held, "订周六的票")))
     }
 
     @Test fun statusLabelWithoutTitleDropsTheTitle() {
-        // No empty "..." when the task name is not available (or only blanks)
-        assertEquals("Watch the progress", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Running, null)))
-        assertEquals("Watch the progress", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Held, "  ")))
-        assertEquals("Look at the results", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, null)))
-        assertEquals("Look at the results. It didn't work", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Failed, "")))
+        // 拿不到任务名(或只有空白)时不留一个空着的「 · 」
+        assertEquals("看进度", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Running, null)))
+        assertEquals("看进度", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Held, "  ")))
+        assertEquals("看结果 · 办好了", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Done, null)))
+        assertEquals("看结果 · 没办成", CapsuleLauncher.statusLabel(ArcItem.Status(CapsuleKind.Failed, "")))
     }
 
     @Test fun targetIsFreshWhileATaskIsActive() {
         val run = CapsuleRun(key = "r1", conversationId = "c1", state = TaskState.Idle)
-        val running = CardRun(run, CapsuleKind.Running, "I'm working on it")
-        val done = CardRun(run, CapsuleKind.Done, "It's done")
+        val running = CardRun(run, CapsuleKind.Running, "正在做")
+        val done = CardRun(run, CapsuleKind.Done, "办好了")
         assertEquals(CardView.Chat(null, fresh = true), CapsuleLauncher.target(listOf(done, running), lastChat))
         assertEquals(lastChat, CapsuleLauncher.target(listOf(done), lastChat))
         assertEquals(lastChat, CapsuleLauncher.target(emptyList(), lastChat))
     }
 
     @Test fun savedTaskWithoutBlanksIsSentStraightAway() {
-        assertEquals(SavedAction.Send, CapsuleLauncher.savedAction(RecommendedTask("t", "Check the delivery", "Check the delivery", fillIn = false)))
-        // Marks the blanks to fill in, the hints are not to be filled in: there is no fill-out, just send them (same as the dialogue page)
-        assertEquals(SavedAction.Send, CapsuleLauncher.savedAction(RecommendedTask("t", "Check the delivery", "Check the delivery", fillIn = true)))
+        assertEquals(SavedAction.Send, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递", fillIn = false)))
+        // 标了要填、提示词里却没有待填的空:没有可填的,照样直接发(和对话页一样)
+        assertEquals(SavedAction.Send, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递", fillIn = true)))
     }
 
     @Test fun savedTaskWithBlanksOpensTheCardToFill() {
-        assertEquals(SavedAction.Fill, CapsuleLauncher.savedAction(RecommendedTask("t", "Check the delivery", "Check for delivery", fillIn = true)))
+        assertEquals(SavedAction.Fill, CapsuleLauncher.savedAction(RecommendedTask("t", "查快递", "查快递 {{单号}}", fillIn = true)))
     }
 
     @Test fun aRunningTaskSkipsTheIdleLoad() {
-        val running = CardRun(CapsuleRun(key = "r1", conversationId = "c1", state = TaskState.Idle), CapsuleKind.Running, "I'm working on it")
-        val done = CardRun(CapsuleRun(key = "r2", conversationId = "c2", state = TaskState.Idle), CapsuleKind.Done, "It's done")
-        // There's a mission going on: it's a new conversation without reading the disk. It's on the light
+        val running = CardRun(CapsuleRun(key = "r1", conversationId = "c1", state = TaskState.Idle), CapsuleKind.Running, "正在做")
+        val done = CardRun(CapsuleRun(key = "r2", conversationId = "c2", state = TaskState.Idle), CapsuleKind.Done, "办好了")
+        // 有任务在进行:不用读盘就知道是新对话,点了马上开
         assertEquals(CardView.Chat(null, fresh = true), CapsuleLauncher.busyTarget(listOf(done, running)))
-        // Not doing it: the one that goes after the free card
+        // 没有在进行的:得先读空闲卡片接着的那个
         assertEquals(null, CapsuleLauncher.busyTarget(listOf(done)))
         assertEquals(null, CapsuleLauncher.busyTarget(emptyList()))
     }
 
     @Test fun launchIsDroppedWhenTheCapsuleTurnsUrgentOrGoes() {
-        // The capsule that read the disk became an emergency, handed it to you, or it was gone: not now
+        // 读盘那一下胶囊变成了急事、交到你手上,或者没了:这一下不算了
         listOf(CapsuleKind.NeedConfirm, CapsuleKind.NeedAnswer, CapsuleKind.NeedStep, CapsuleKind.NeedTakeover, CapsuleKind.HandedOver)
             .forEach { assertFalse(it.name, CapsuleLauncher.keepsLaunch(it)) }
         assertFalse(CapsuleLauncher.keepsLaunch(null))
@@ -267,20 +267,20 @@ class CapsuleLauncherTest {
     }
 
     @Test fun savedFillCannotSendUntilEveryBlankIsFilled() {
-        val fill = SavedFill(RecommendedTask("t", "Sending things", "Send {{items} to {address}}", fillIn = true))
-        assertEquals(listOf("Items", "Address"), fill.fields)
+        val fill = SavedFill(RecommendedTask("t", "寄东西", "把 {{物品}} 寄到 {{地址}}", fillIn = true))
+        assertEquals(listOf("物品", "地址"), fill.fields)
         assertEquals(null, fill.text)
-        assertEquals(null, fill.with(0, "Books").text)
-        // Only the spaces don't count
-        assertEquals(null, fill.with(0, "Books").with(1, "  ").text)
-        val text = fill.with(0, "Books").with(1, "Beijing").text
-        assertEquals("Send the book to Beijing", text)
+        assertEquals(null, fill.with(0, "书").text)
+        // 只有空格不算填了
+        assertEquals(null, fill.with(0, "书").with(1, "  ").text)
+        val text = fill.with(0, "书").with(1, "北京").text
+        assertEquals("把 书 寄到 北京", text)
         assertFalse(text!!.contains("{{"))
     }
 
     @Test fun savedFillWithTooManyBlanksNeverSends() {
-        val prompt = (1..TaskTemplate.MAX_FIELDS + 1).joinToString(" ") { "{Keytköt}" }
-        var fill = SavedFill(RecommendedTask("t", "Too much", prompt, fillIn = true))
+        val prompt = (1..TaskTemplate.MAX_FIELDS + 1).joinToString(" ") { "{{项$it}}" }
+        var fill = SavedFill(RecommendedTask("t", "太多", prompt, fillIn = true))
         assertTrue(fill.tooMany)
         assertEquals(TaskTemplate.MAX_FIELDS, fill.fields.size)
         fill.fields.indices.forEach { fill = fill.with(it, "x") }
@@ -288,9 +288,9 @@ class CapsuleLauncherTest {
     }
 
     @Test fun candidatesSkipWhatIsAlreadyInTheFour() {
-        val saved = listOf(RecommendedTask("t1", "Check the delivery", "Check the delivery"), RecommendedTask("t2", "Order takeout", "Order takeout"))
+        val saved = listOf(RecommendedTask("t1", "查快递", "查快递"), RecommendedTask("t2", "订外卖", "订外卖"))
         val mine = listOf(LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Saved, "t2"), LaunchSlot(LaunchEntry.Favorites))
-        // New conversations, voice calls, ULTRON-PRO, open ULTRON-PRO, every common task, default four not four; already gone in four
+        // 新对话、语音通话、教 Mika、打开 ULTRON-PRO、每条常用任务、默认四个里不在四格的;已在四格里的都不列
         assertEquals(
             listOf(
                 LaunchSlot(LaunchEntry.VoiceCall), LaunchSlot(LaunchEntry.Teach), LaunchSlot(LaunchEntry.OpenUltronPro),
@@ -306,7 +306,7 @@ class CapsuleLauncherTest {
             listOf(LaunchSlot(LaunchEntry.NewChat), LaunchSlot(LaunchEntry.Talk), LaunchSlot(LaunchEntry.Type), LaunchSlot(LaunchEntry.Favorites)),
             CapsuleLauncher.replace(four, 0, LaunchSlot(LaunchEntry.NewChat)),
         )
-        // Instead of the existing, transfrontier: the same as always, there are always four that do not repeat
+        // 换成别格已有的、越界:原样不动,存下的总是四个不重复的
         assertEquals(four, CapsuleLauncher.replace(four, 0, LaunchSlot(LaunchEntry.Talk)))
         assertEquals(four, CapsuleLauncher.replace(four, 4, LaunchSlot(LaunchEntry.NewChat)))
         assertEquals(four, CapsuleLauncher.replace(four, -1, LaunchSlot(LaunchEntry.NewChat)))
@@ -317,7 +317,7 @@ class CapsuleLauncherTest {
         val keys = four.map(CapsuleLauncher::key)
         assertEquals(listOf("Type", "Saved:t1", "Talk", "Favorites"), keys)
         assertEquals(listOf(four[1], four[0], four[2], four[3]), CapsuleLauncher.reorder(four, listOf(keys[1], keys[0], keys[2], keys[3])))
-        // It is not an arrangement of these four grids (less, more, unrecognizable): remain unchanged
+        // 不是这四格的一种排法(少了、多了、认不出):原样不动
         assertEquals(four, CapsuleLauncher.reorder(four, keys.take(3)))
         assertEquals(four, CapsuleLauncher.reorder(four, listOf(keys[0], keys[0], keys[2], keys[3])))
         assertEquals(four, CapsuleLauncher.reorder(four, listOf("NewChat", keys[1], keys[2], keys[3])))
@@ -325,9 +325,9 @@ class CapsuleLauncherTest {
 
     @Test fun holdToTalkOffMakesLongPressDoNothing() {
         assertEquals(CapsuleLongPress.Talk, CapsuleLauncher.longPress(canTalk = true, holdToTalk = true))
-        // Turns off the "long duct-tape": long do nothing
+        // 关了「长按胶囊直接说话」:长按什么都不做(不说话,也不当成点了一下展开扇形)
         assertEquals(CapsuleLongPress.Ignore, CapsuleLauncher.longPress(canTalk = true, holdToTalk = false))
-        // I can't even talk
+        // 本来就说不了话(语音输入不用、那一条、藏在边上):照旧是点按
         assertEquals(CapsuleLongPress.Tap, CapsuleLauncher.longPress(canTalk = false, holdToTalk = true))
         assertEquals(CapsuleLongPress.Tap, CapsuleLauncher.longPress(canTalk = false, holdToTalk = false))
     }

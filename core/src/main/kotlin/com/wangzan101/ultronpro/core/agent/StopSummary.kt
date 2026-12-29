@@ -226,17 +226,17 @@ class StopSummary(
         /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
         private fun where(target: String, appLabel: (String) -> String): String? = when {
             target.isBlank() -> null
-            target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX).trim()
+            SITE_PREFIXES.any(target::startsWith) -> SITE_PREFIXES.first { target.startsWith(it) }.let { target.removePrefix(it).trim() }
             PACKAGE_NAME_RE.matches(target) -> appLabel(target)
             else -> target
         }.takeUnless { it.isNullOrBlank() }
 
         /** 活动对象是 App 或网站时它的名字;别的(网址、查询词、文件)为 null。 */
         private fun placeOf(target: String, appLabel: (String) -> String): String? =
-            if (target.startsWith(SITE_PREFIX) || PACKAGE_NAME_RE.matches(target)) where(target, appLabel) else null
+            if (SITE_PREFIXES.any(target::startsWith) || PACKAGE_NAME_RE.matches(target)) where(target, appLabel) else null
 
         /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
-        private const val SITE_PREFIX = "网站 "
+        private val SITE_PREFIXES = listOf("网站 ", "website ")
 
         private fun list(items: List<String>, max: Int, unit: String) =
             items.take(max).joinToString("、") + if (items.size > max) " 等 ${items.size} $unit" else ""

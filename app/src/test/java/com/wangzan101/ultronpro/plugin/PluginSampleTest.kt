@@ -12,7 +12,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** The Feishu examples in the warehouse must be consistent with the verification rules of the current stage: P1a can be installed, and the tool version/connector version is left for subsequent stages. */
+/** 仓库里的飞书示例要和当前阶段的校验规则一致:P1a 能装,工具版/连接器版留给后续阶段。 */
 class PluginSampleTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -51,8 +51,8 @@ class PluginSampleTest {
         assertEquals("com.example.feishu/feishu", info.name)
         assertEquals(PLUGIN_KIND, info.kind)
         val body = registry.skillsProvider.read(info, "SKILL.md").orEmpty()
-        assertTrue(body.contains("Fai-Suk"))
-        assertTrue(body.contains("Connector"))
+        assertTrue(body.contains("飞书"))
+        assertTrue(body.contains("连接器"))
     }
 
     @Test fun fullManifestRejectedForNonShScriptAndPermissions() {

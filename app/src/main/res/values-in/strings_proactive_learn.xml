@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">Waiting %1$d · in memory %2$d</string>
-    <string name="proactive_learn_state_budget">Today’s budget for reading notifications is used up. Learning resumes tomorrow.</string>
-    <string name="proactive_learn_state_store">The topic store can’t be opened right now. It will try again later.</string>
-    <string name="proactive_learn_state_sending">sending a batch</string>
-    <string name="proactive_learn_last">last learned %1$s</string>
-    <string name="proactive_learn_never">nothing learned yet</string>
-    <string name="proactive_learn_apps">Apps to learn from</string>
-    <string name="proactive_learn_feed">Captured %1$d · learned %2$d · batches %3$d (failed %4$d) · topics kept %5$d, rejected %6$d</string>
-    <string name="proactive_learn_contacts_feed">Contacts %1$d · names %2$d · contact entries kept %3$d, rejected %4$d</string>
+    <string name="proactive_learn_state">Menunggu %1$d · di memori %2$d</string>
+    <string name="proactive_learn_state_budget">Anggaran membaca notifikasi hari ini sudah habis. Pembelajaran lanjut besok.</string>
+    <string name="proactive_learn_state_store">Penyimpanan topik tidak bisa dibuka sekarang. Akan dicoba lagi nanti.</string>
+    <string name="proactive_learn_state_sending">mengirim satu batch</string>
+    <string name="proactive_learn_last">terakhir dipelajari %1$s</string>
+    <string name="proactive_learn_never">belum ada yang dipelajari</string>
+    <string name="proactive_learn_apps">Aplikasi untuk dipelajari</string>
+    <string name="proactive_learn_feed">Diterima %1$d · dipelajari %2$d · batch %3$d (gagal %4$d) · topik diterima %5$d, ditolak %6$d</string>
+    <string name="proactive_learn_contacts_feed">Kontak %1$d · nama %2$d · klasifikasi kontak diterima %3$d, ditolak %4$d</string>
 </resources>

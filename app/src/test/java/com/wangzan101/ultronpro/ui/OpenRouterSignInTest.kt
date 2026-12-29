@@ -45,8 +45,8 @@ import com.wangzan101.ultronpro.settings.ui.models.signOutAccount
 import com.wangzan101.ultronpro.settings.ui.models.signedInShown
 
 /**
- * Log in with the OpenRouter account and go through it again: open the authorization page in the browser (fake), return to the local callback with code, change to Key,
- * Press OpenRouter to save as a service provider by default, select the main model, and open the details; exit only to delete the local Key. The interface for changing Key is a local fake service.
+ * 用 OpenRouter 账号登录走一遍:浏览器(假的)打开授权页,带着 code 回到本机回调,换到 Key,
+ * 按 OpenRouter 预设存成服务商、选上主模型、打开详情;退出只删本机的 Key。换 Key 的接口是本地假服务。
  */
 class OpenRouterSignInTest {
     @get:Rule val texts = ChineseTexts()
@@ -75,7 +75,7 @@ class OpenRouterSignInTest {
         },
     )
 
-    /** Fake browser: When opening the authorization page, request the local callback with code and state as the user agreed; [pages] note the results displayed in the browser after the callback. */
+    /** 假浏览器:打开授权页时照用户同意了那样,带着 code 和 state 请求本机回调;[pages] 记下回调后浏览器里显示的结果。 */
     private inner class Browser(private val approve: Boolean = true) : SignInBrowser {
         val opened = mutableListOf<String>()
         val pages = mutableListOf<String?>()
@@ -111,14 +111,14 @@ class OpenRouterSignInTest {
         assertEquals("sk-or-v1-SECRET", s.providerKey(p.id))
         assertEquals(listOf(OpenRouterAuth.API_BASE to "sk-or-v1-SECRET"), listCalls)
         assertTrue(ui.openRouterAccount!!.signedIn)
-        assertNotNull("Pick one when there is no master model", ui.roles.main)
+        assertNotNull("还没有主模型时选一个", ui.roles.main)
         assertEquals(listOf<String?>(null), browser.pages)
         assertTrue(browser.opened.single().startsWith("https://openrouter.ai/auth?"))
         val sent = server.takeRequest().body.readUtf8()
         assertTrue(sent, sent.contains("\"code\":\"the-code\""))
-        // Key is only encrypted and stored, not entered into the configuration file
+        // Key 只加密存,不进配置文件
         tmp.root.walk().filter(File::isFile).forEach { f -> assertFalse(f.name, f.readText().contains("SECRET")) }
-        // I'm sure I'm authorized to read it again
+        // 重新读入时还认得是授权来的
         assertEquals(p.id, store().openRouterAccount()?.id)
 
         vm.signedInShown()
@@ -128,7 +128,7 @@ class OpenRouterSignInTest {
             withTimeout(5_000) { vm.state.first { it.openRouterAccount?.signedIn == false } }
         }
         assertNull(s.providerKey(p.id))
-        assertNotNull("The service provider and the model", s.provider(p.id)?.models)
+        assertNotNull("服务商和模型留着", s.provider(p.id)?.models)
         assertTrue(vm.state.value.signedOut(s.provider(p.id)!!))
     }
 
@@ -138,8 +138,8 @@ class OpenRouterSignInTest {
         val vm = ModelSetupViewModel(s, scope, io = Dispatchers.IO, browser = browser, signIns = ChatGptSignIns(scope))
         val ui = vm.signInAndWait(AccountProvider.OpenRouter)
         assertEquals(AccountProvider.OpenRouter, ui.accountSignIn.provider)
-        assertEquals("Login cancelled.", ui.accountSignIn.failure)
-        assertEquals(listOf<String?>("Login cancelled."), browser.pages)
+        assertEquals("已取消登录。", ui.accountSignIn.failure)
+        assertEquals(listOf<String?>("已取消登录。"), browser.pages)
         assertTrue(s.providers.value.isEmpty())
         assertEquals(0, server.requestCount)
     }
@@ -160,14 +160,14 @@ class OpenRouterSignInTest {
         assertEquals(existing.id, ui.signedInProvider)
         assertTrue(ui.openRouterAccount!!.signedIn)
         assertEquals(models, s.openRouterAccount()?.models)
-        // No longer excluded by ttsModels tag: the first available dialogue model becomes the main model
+        // 不再按 ttsModels 标记排除:第一个可用的对话模型成为主模型
         assertNotNull(ui.roles.main)
         assertEquals("fishaudio/drama-3-int4", s.configFor(com.wangzan101.ultronpro.core.model.ModelRole.Main)?.model)
     }
 
     /**
-     * The user has filled in the OpenRouter Key by himself: authorize the login and save it in another one, without deleting the key; log out and only delete the authorized key.
-     * Then you fill in the Key "test and save" and you only update the one you fill in without touching the authorization.
+     * 用户已经自己填了 OpenRouter 的 Key:授权登录另存一家,不顶掉那把 Key;退出登录只删授权来的那把。
+     * 之后再自己填 Key「测试并保存」,也只更新自己填的那一家,不碰授权来的。
      */
     @Test fun signInKeepsAKeyTheUserTypedForOpenRouter() {
         val s = store()
@@ -178,19 +178,19 @@ class OpenRouterSignInTest {
         assertEquals("sk-or-v1-signed", s.providerKey(signed.id))
         assertNull(typed.signIn)
         assertEquals(signed.id, s.openRouterAccount()?.id)
-        // We'll log in the one that's updated
+        // 再登录一次更新授权来的那一家,不多出第三家
         assertEquals(signed.id, s.connectOpenRouter("sk-or-v1-again", emptyList()).id)
         assertEquals(2, s.providers.value.size)
-        // Fill in the new Key: family
+        // 自己再填一次 Key:更新自己那一家
         assertEquals(typed.id, s.connect("OpenRouter", ProviderConfig.Kind.OpenAiCompat, OpenRouterAuth.API_BASE, "sk-typed-2", emptyList()).id)
         assertEquals("sk-or-v1-again", s.providerKey(signed.id))
         s.signOutOpenRouter(signed.id)
         assertNull(s.providerKey(signed.id))
         assertEquals("sk-typed-2", s.providerKey(typed.id))
-        // The one that filled in the Key cannot be counted as login
+        // 填 Key 的那一家不能被当成登录退出
         s.signOutOpenRouter(typed.id)
         assertEquals("sk-typed-2", s.providerKey(typed.id))
-        // Read the last two separate
+        // 重新读入后两家照样分开
         val reloaded = store()
         assertEquals(signed.id, reloaded.openRouterAccount()?.id)
         assertEquals("sk-typed-2", reloaded.providerKey(typed.id))

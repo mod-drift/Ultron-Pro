@@ -30,7 +30,7 @@ import kotlinx.serialization.json.put
 /** Checking App and Website Knowledge; Read-only table of contents, only provided if there is a table of contents. */
 internal object KnowledgeSearch : AgentTool {
     override val verb = Verb.KnowledgeSearch
-    override val label = "Find App/Website Knowledge"
+    override val label = "查找 App/网站知识"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     private val KINDS = KnowledgeIndex.KINDS.filter { it in KNOWLEDGE_KINDS }
@@ -54,7 +54,7 @@ internal object KnowledgeSearch : AgentTool {
 /** Skill checks (built-in skills versus personal skills used by users); Read-only table of contents, only provided if there is a table of contents. */
 internal object SkillSearch : AgentTool {
     override val verb = Verb.SkillSearch
-    override val label = "Find skills"
+    override val label = "查找技能"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("skill_search", Prompts.tool("skill_search"), mapOf("query" to query("Words for the kind of task, 1-200 characters.")), listOf("query"))
@@ -68,7 +68,7 @@ internal object SkillSearch : AgentTool {
 /** Read the body or attachments of app or website knowledge. */
 internal object KnowledgeRead : AgentTool {
     override val verb = Verb.KnowledgeRead
-    override val label = "View App/Website Knowledge"
+    override val label = "查看 App/网站知识"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("knowledge_read",
@@ -86,7 +86,7 @@ internal object KnowledgeRead : AgentTool {
 /** Read the main text or attachments of the skill, including the user's personal skills. */
 internal object SkillRead : AgentTool {
     override val verb = Verb.SkillRead
-    override val label = "Check skills"
+    override val label = "查看技能"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("skill_read",

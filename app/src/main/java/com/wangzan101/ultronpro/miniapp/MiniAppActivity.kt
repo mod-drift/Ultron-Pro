@@ -650,7 +650,7 @@ class MiniAppActivity : ComponentActivity() {
             "undo" to R.string.miniapp_ui_undo,
             "undone" to R.string.miniapp_ui_undone,
             "empty" to R.string.miniapp_ui_empty,
-            "byULTRON-PRO" to R.string.miniapp_ui_by_ultronpro,
+            "byUltronPro" to R.string.miniapp_ui_by_ultronpro,
             "auto" to R.string.miniapp_ui_auto,
             "imported" to R.string.miniapp_ui_imported,
             "asked" to R.string.miniapp_ui_asked,

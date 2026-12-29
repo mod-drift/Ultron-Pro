@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="screen_control_hint">ULTRON-PRO controls · Tap to take over</string>
-    <string name="screen_control_wait">Waiting for the current action to finish…</string>
-    <string name="screen_control_active">You control · Tap to hand back</string>
-    <string name="screen_control_failed">Control is unavailable or the screen changed. Please try again.</string>
-    <string name="screen_control_resume">Continue ULTRON-PRO</string>
-    <string name="screen_control_start">Take control</string>
-    <string name="screen_control_text">Text for the focused field</string>
-    <string name="screen_control_send_text">Enter text</string>
-    <string name="screen_resize_panes">Resize panes</string>
+    <string name="screen_control_hint">ULTRON-PRO meshghulat qiliwatidu · chëkip ötküzüwëling</string>
+    <string name="screen_control_wait">Nöwettiki heriketning axirlishishini kütüwatidu…</string>
+    <string name="screen_control_active">Siz meshghulat qiliwatisiz · chëkip qayturup bëring</string>
+    <string name="screen_control_failed">Hazirche meshghulat qilghili bolmaydu yaki körünüsh özgirip ketti, qayta sinang.</string>
+    <string name="screen_control_resume">ULTRON-PROni dawamlashturush</string>
+    <string name="screen_control_start">Özüm meshghulat qilay</string>
+    <string name="screen_control_text">Tallan\'ghan kirgüzüsh ramkisigha kirgüzüsh</string>
+    <string name="screen_control_send_text">Tëkist kirgüzüsh</string>
+    <string name="screen_resize_panes">Iston kenglikini tengshesh</string>
 </resources>

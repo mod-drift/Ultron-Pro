@@ -1,29 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="device_dirs_title">Folder access</string>
-    <string name="device_dirs_group">Folders ULTRON-PRO can read</string>
-    <string name="device_dirs_entry">Folder access</string>
-    <string name="device_dirs_folder">Device folders</string>
-    <string name="device_dirs_add">Add folder</string>
-    <string name="device_dirs_available">Read only</string>
-    <string name="device_dirs_description">Folder description</string>
-    <string name="device_dirs_download">Read files in Download</string>
-    <string name="device_dirs_download_note">ULTRON-PRO can read files saved directly in Download. Subfolders are excluded. Requires the built-in helper.</string>
-    <string name="device_dirs_disconnected">Unavailable until the built-in helper connects</string>
-    <string name="device_dirs_unreadable">Can\'t read</string>
-    <string name="device_dirs_repick">Choose again</string>
-    <string name="device_dirs_remove">Remove</string>
-    <string name="device_dirs_save">Save</string>
-    <string name="device_dirs_cancel">Cancel</string>
-    <string name="device_dirs_footer">Choose folders for ULTRON-PRO to browse and search. With write access, ULTRON-PRO can also save text files there.</string>
-    <string name="device_dirs_write_failed">Could not save folder settings. Restart the app and try again.</string>
-    <string name="device_dirs_internal">Internal storage</string>
-    <string name="device_dirs_remove_hint">Remove ULTRON-PRO’s access to this folder? Files you already imported will still be available.</string>
-    <string name="device_dirs_allow_write">Allow writing</string>
-    <string name="device_dirs_provider_read_only">The system only allows read access to this folder.</string>
+    <string name="device_dirs_title">Qisquch ziyariti</string>
+    <string name="device_dirs_group">ULTRON-PRO oquyalaydighan qisquchlar</string>
+    <string name="device_dirs_entry">Qisquch ziyariti</string>
+    <string name="device_dirs_folder">Tëlëfon qisquchliri</string>
+    <string name="device_dirs_add">Qisquch qoshush</string>
+    <string name="device_dirs_available">Oqughili bolidu</string>
+    <string name="device_dirs_description">Qisquch tonushturushi</string>
+    <string name="device_dirs_download">Chüshürüsh qisquchidiki höjjetlerni oqush</string>
+    <string name="device_dirs_download_note">ULTRON-PRO peqet Download diki biwasite saqlan\'ghan höjjetlerni oquydu. Tarmaq qisquchlar öz ichige almaydu. Ichki yardemchi kërek.</string>
+    <string name="device_dirs_disconnected">Ichki yardemchi ulan\'ghan\'gha qeder ishlitilmeydu</string>
+    <string name="device_dirs_unreadable">Oqughili bolmaydu</string>
+    <string name="device_dirs_repick">Qayta tallash</string>
+    <string name="device_dirs_remove">Chiqiriwëtish</string>
+    <string name="device_dirs_save">Saqlash</string>
+    <string name="device_dirs_cancel">Bikar qilish</string>
+    <string name="device_dirs_footer">Tallan\'ghan qisquchlarni ULTRON-PRO oquyalaydu; yëzishqa ijazet bërilgenlirige tëkistnimu saqliyalaydu.</string>
+    <string name="device_dirs_write_failed">Munderije tengshikini saqlighili bolmidi, epni qayta qozghitip qayta sinang.</string>
+    <string name="device_dirs_internal">Ichki saqlighuch</string>
+    <string name="device_dirs_remove_hint">Bu qisquchqa bolghan ziyaret ijazitini chiqiriwëtemsiz? Alliburun ekirgen höjjetler yenila ishlitilidu.</string>
+    <string name="device_dirs_allow_write">Yëzishqa ijazet bërish</string>
+    <string name="device_dirs_provider_read_only">Sistëma bu qisquchni peqet oqushqila ijazet bëridu.</string>
     <plurals name="device_dirs_count">
-        <item quantity="one">%1$d folder</item>
-        <item quantity="other">%1$d folders</item>
+        <item quantity="one">%1$d qisquch</item>
+        <item quantity="other">%1$d qisquch</item>
     </plurals>
 </resources>

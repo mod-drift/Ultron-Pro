@@ -70,7 +70,7 @@ class DiscordStoreAndChannelTest {
         val notices = mutableListOf<Delivery.Notice>()
     }
 
-    /** Each picture attachment is saved as a file (the above fake implementation only saves one no matter how many pictures are there). */
+    /** 每张图片附件各存成一个文件(上面那个假实现不管几张都只存一个)。 */
     private fun everyImageSaved() = object : DiscordImages {
         override suspend fun saveIncoming(message: DiscordMessage, peer: ChannelPeer, maxBytes: Long): List<SavedDiscordImage> =
             message.imageAttachments().mapIndexed { index, _ -> SavedDiscordImage("/workspace/inbox/discord_${message.id}_$index.png", 10L) }
@@ -119,7 +119,7 @@ class DiscordStoreAndChannelTest {
         assertTrue(store.canUnlock(peer))
         assertFalse(store.canUnlock(null))
         assertFalse(store.canUnlock(ChannelPeer(DiscordChannel.ID, "owner1", "other_dm")))
-        // The news from the crowd can't be unlocked, nor can the master himself
+        // 群里的消息不能解锁，主人本人发的也不行
         assertFalse(store.canUnlock(ChannelPeer(DiscordChannel.ID, "owner1", "dm1", group = "G1")))
         assertFalse(store.canUnlock(ChannelPeer(DiscordChannel.ID, "other", "dm1")))
         assertFalse(store.canUnlock(ChannelPeer("wechat", "owner1", "dm1")))
@@ -134,7 +134,7 @@ class DiscordStoreAndChannelTest {
         assertTrue(reloaded.canUnlock(peer))
         assertTrue(reloaded.hasMessage("m1"))
 
-        // No longer unlock after turning off reception
+        // 关掉接收后不再解锁
         reloaded.setEnabled(false)
         assertFalse(reloaded.canUnlock(peer))
 
@@ -165,7 +165,7 @@ class DiscordStoreAndChannelTest {
         assertEquals("/stop", (h.received[1] as ChannelInput.Text).text)
     }
 
-    /** The task is to wait for the answer, so the reply in the private letter will be answered by a question number; the "stop" not quoted is not available and the line is closed. */
+    /** 任务在等回答时,私信里的回复要带上提问编号,网关才会当回答;没引用的「停止」不带,停整条线。 */
     @Test fun replyWhileAskIsOpenCarriesAskIdExceptBareStop() = runTest {
         val h = harness(ask = Delivery.Ask("d1", "dm1", "ask-1", Delivery.Ask.Kind.Input, "Which one?"))
         h.channel.handleIncoming(dm("m1", "the blue one"))
@@ -184,7 +184,7 @@ class DiscordStoreAndChannelTest {
         assertNull((h.received.single() as ChannelInput.Text).replyToAskId)
     }
 
-    /** Images cannot be collected: Only one reminder is returned and confirmed that the reminder is not used as a user's word. */
+    /** 图片收不下来:只回一条提示并确认,不把提示当成用户的话起任务。 */
     @Test fun imageFailureSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness(failImages = true)
         h.channel.handleIncoming(dm("m1", "look at this", image = true))
@@ -195,18 +195,18 @@ class DiscordStoreAndChannelTest {
         assertTrue(h.store.pending().isEmpty())
     }
 
-    /** Documents, voice and other uncollectible messages: no support, no mission; no words (can't run without an attachment). */
+    /** 文件、语音这类收不了的消息:回一句不支持,不起任务;带了字也一样(不能丢下附件开跑)。 */
     @Test fun unsupportedAttachmentSendsNoticeAndNeverStartsTask() = runTest {
         val h = harness()
         val file = DiscordAttachment("f1", "report.pdf", 10L, "https://cdn.example/report.pdf", contentType = "application/pdf")
         h.channel.handleIncoming(dm("m1", "summarize this").copy(attachments = listOf(file)))
 
         assertTrue(h.received.isEmpty())
-        assertEquals("This message is not supported at this time, please send text or pictures.", h.notices.single().text)
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
         assertTrue(h.store.pending().isEmpty())
     }
 
-    /** Pictures and files are mixed in one message: the picture will work as usual, and another prompt will be sent if the file cannot be collected. If the message is not complete, it will be judged as unsupported (same as the video mixed in the Telegram album). */
+    /** 图片和文件混在一条消息里:图片照常起任务,收不了的文件另回一句提示,不整条判成不支持(同 Telegram 相册里混着视频)。 */
     @Test fun imagesMixedWithAnotherFileStillStartTheTaskAndNoticeTheFile() = runTest {
         val h = harness(save = everyImageSaved())
         val photo = DiscordAttachment("p1", "photo.png", 10L, "https://cdn.example/photo.png", contentType = "image/png")
@@ -217,8 +217,8 @@ class DiscordStoreAndChannelTest {
         h.channel.handleIncoming(message)
 
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("look at these\nAnnex:/workspace/inbox/discord_m1_0.png(10 B)\nAnnex:/workspace/inbox/discord_m1_1.png(10 B)", task.text)
-        assertEquals("This message is not supported at this time, please send text or pictures.", h.notices.single().text)
+        assertEquals("look at these\nAttachments:/workspace/inbox/discord_m1_0.png(10 B)\nAttachments:/workspace/inbox/discord_m1_1.png(10 B)", task.text)
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
         assertEquals("m1", h.store.catchUpCursor())
 
         h.channel.acknowledge("m1")
@@ -227,7 +227,7 @@ class DiscordStoreAndChannelTest {
         assertEquals(1, h.notices.size)
     }
 
-    /** The prompt is placed together with the record of this message: resubmit before confirmation in the task center, and the prompt is submitted again together with the task. */
+    /** 那句提示跟着这条消息的记录一起落盘:任务中心确认之前重投,提示和任务一起再交一遍。 */
     @Test fun mixedMessageIsReplayedTogetherWithItsNotice() = runTest {
         val h = harness()
         val photo = DiscordAttachment("p1", "photo.png", 10L, "https://cdn.example/photo.png", contentType = "image/png")
@@ -244,8 +244,8 @@ class DiscordStoreAndChannelTest {
     }
 
     /**
-     * If you can start a task, just check this message and whether you have brought a picture: Reply to a message with a picture, if you only sent one file, you will only reply with a prompt for the whole message.
-     * Do not use the picture in the reference to start the task (in this case, the file will be lost and the task will not be done as the user wants); when only text is sent, the picture in the reference will still be brought into the task.
+     * 能不能起任务只看这条消息自己带没带图:回复一条带图的消息、自己只发了一个文件,整条只回提示,
+     * 不拿引用里的图起任务(那样文件被丢、任务做的不是用户要的);只发文字时引用里的图照旧带进任务。
      */
     @Test fun quotedImagesDoNotExcuseAnUnsupportedFileButStillJoinATextReply() = runTest {
         val h = harness(save = everyImageSaved())
@@ -255,11 +255,11 @@ class DiscordStoreAndChannelTest {
 
         h.channel.handleIncoming(dm("m1", "summarize this file").copy(attachments = listOf(pdf), referencedMessage = quote))
         assertTrue(h.received.isEmpty())
-        assertEquals("This message is not supported at this time, please send text or pictures.", h.notices.single().text)
+        assertEquals("这类消息暂不支持，请发文字或图片。", h.notices.single().text)
 
         h.channel.handleIncoming(dm("m2", "what is in it").copy(referencedMessage = quote))
         val task = h.received.single() as ChannelInput.Text
-        assertEquals("what is in it\nAnnex:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
+        assertEquals("what is in it\nAttachments:/workspace/inbox/discord_m2_0.png(10 B)", task.text)
         assertEquals(1, h.notices.size)
     }
 
@@ -321,7 +321,7 @@ class DiscordStoreAndChannelTest {
             channel.handleIncoming(guild("1004", owner, "<@bot1> another task"))
             channel.acknowledge("1004")
             received.clear()
-            // The interfaces are new to old; the robots don't take their own, nobody else's
+            // 接口按新到旧给;机器人自己的、别人的都不收
             server.enqueue(MockResponse().setBody("""[
                 {"id":"1003","channel_id":"dm1","author":{"id":"bot1","username":"ultronpro","bot":true},"content":"reply"},
                 {"id":"1002","channel_id":"dm1","author":{"id":"owner1","username":"alice"},"content":"second"},
@@ -338,7 +338,7 @@ class DiscordStoreAndChannelTest {
         }
     }
 
-    // Over one page during offline (up to 100 at once): then it goes up to the last one, and the earlier one goes from old to new
+    // 离线期间积了不止一页(一次最多给 100 条):接着往前翻到上次收过的那条为止,更早的也照旧从旧到新收下
     @Test fun reconnectCatchesUpABacklogLongerThanOnePage() = runTest {
         val server = MockWebServer()
         server.start()
@@ -353,7 +353,7 @@ class DiscordStoreAndChannelTest {
             channel.handleIncoming(dm("1000", "seen live"))
             channel.acknowledge("1000")
             received.clear()
-            // The interface to the page immediately after the one with after: the first page is full, the last one is turned back, the second one is taken
+            // 带 after 时接口给紧挨着那条之后的一页(从新到旧):第一页给满了,用这一页最新那条接着往后翻,第二页不满就是取完了
             server.enqueue(MockResponse().setBody(historyPage((1100 downTo 1001).toList())))
             server.enqueue(MockResponse().setBody(historyPage(listOf(1102, 1101))))
 
@@ -370,7 +370,7 @@ class DiscordStoreAndChannelTest {
         }
     }
 
-    /** Interface gives a page of private correspondence history (from new to old): [ids] is the number of the owner message in turn. */
+    /** 接口给的一页私信历史(从新到旧):[ids] 依次是主人消息的编号。 */
     private fun historyPage(ids: List<Int>) = ids.joinToString(",", "[", "]") {
         """{"id":"$it","channel_id":"dm1","author":{"id":"owner1","username":"alice"},"content":"task $it"}"""
     }
@@ -392,14 +392,14 @@ class DiscordStoreAndChannelTest {
         assertTrue(h.received.isEmpty())
         assertFalse(h.store.hasMessage("g1"))
 
-        // After it started, no @ messages, no memoirs
+        // 开了以后,没 @ 的群消息也不记
         h.store.groups.set(ChannelGroupPolicy(allowGroupMentions = true))
         h.channel.handleIncoming(guild("g2", owner, "just chatting"))
         assertTrue(h.received.isEmpty())
         assertFalse(h.store.hasMessage("g2"))
     }
 
-    /** One of the groups has a line of dialogue: the master's mission is not to be answered, and others say "stop" only their own. */
+    /** 群里一人一条对话线:主人的任务在等回答时,别人的话不会被当成回答,别人说「停」也只停自己那条。 */
     @Test fun guildMentionsAreKeyedPerSenderSoStrangersCannotAnswerOrStopOwnersTask() = runTest {
         val ownerThread = groupPeer(DiscordChannel.ID, "owner1", "chan1").threadId
         val ask = Delivery.Ask("d1", ownerThread, "ask-1", Delivery.Ask.Kind.Input, "Which one?")
@@ -451,7 +451,7 @@ class DiscordStoreAndChannelTest {
         }
     }
 
-    /** The picture results of that round in the channel are the same as the text that quoted @ULTRON-PRO; there is no source to quote in the private chat, so it is not included. */
+    /** 频道里那一轮的图片结果和文字一样引用 @ULTRON-PRO 的那条;私聊里没有可引用的来源,不带。 */
     @Test fun anotherMentionDoesNotRetargetEarlierTextOrImage() = runTest {
         val server = MockWebServer()
         server.start()
@@ -469,7 +469,7 @@ class DiscordStoreAndChannelTest {
             )
             val received = mutableListOf<ChannelInput>()
             channel.start(ChannelInputSink { received += it })
-            channel.handleIncoming(guild("g9", owner, "<@bot1> Draw a cat"))
+            channel.handleIncoming(guild("g9", owner, "<@bot1> 画只猫"))
             val inGuild = received.single().peer
             channel.handleIncoming(guild("g10", owner, "<@bot1> another task"))
             assertEquals(inGuild.threadId, received.last().peer.threadId)

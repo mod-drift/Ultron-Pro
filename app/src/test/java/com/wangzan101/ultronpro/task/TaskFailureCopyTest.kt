@@ -23,7 +23,7 @@ class TaskFailureCopyTest {
         "values-tr" to "tr", "values-in" to "in", "values-vi" to "vi",
     )
 
-    /** Samples of each failure code (including branches without original words, with and without model names); put the identifiable original words in the parameters to check that it has indeed entered the copy. */
+    /** 每种失败码(含有无原话、有无模型名的各个分支)的样本;参数里放可辨认的原话,检查它确实进了文案。 */
     private val samples: List<Pair<FailureCode, List<String>>> = listOf(
         FailureCode.StepLimit(37) to listOf("37"),
         FailureCode.CloseoutNoResult to emptyList(),
@@ -81,7 +81,7 @@ class TaskFailureCopyTest {
                     val text = failureText(code)
                     assertTrue("$folder $code", text.isNotBlank())
                     assertFalse("$folder $code: $text", Regex("""%\d*\$?[sd]""").containsMatchIn(text))
-                    // Numbers in languages (Arabic, Persian, local), formatted as in %d
+                    // 数字按语言写(阿拉伯语、波斯语用本地数字),和 %d 一样按该语言格式化后再比
                     args.map { a -> a.toLongOrNull()?.let { String.format(Locale.forLanguageTag(tag), "%d", it) } ?: a }
                         .forEach { assertTrue("$folder $code lacks $it: $text", text.contains(it)) }
                 }
@@ -109,7 +109,7 @@ class TaskFailureCopyTest {
     }
 
     @Test fun unstructuredFailuresAndSuccessfulAnswersRemainUntouched() {
-        val failure = TaskState.Failed("Reason for keeping old records", FailKind.GaveUp)
+        val failure = TaskState.Failed("旧记录里存的原因", FailKind.GaveUp)
         val success = TaskState.Succeeded("answer")
         assertSame(failure, localizeTaskFailure(failure))
         assertSame(success, localizeTaskFailure(success))

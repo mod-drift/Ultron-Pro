@@ -1,13 +1,12 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="channel_group_section_title">Servers &amp; groups</string>
-    <string name="channel_group_allow_title">Allow server &amp; group mentions</string>
-    <string name="channel_group_anyone_title">Allow anyone on mention</string>
-    <string name="channel_group_anyone_sub">Others can only chat; they can’t use your phone or your personal info.</string>
-    <string name="channel_group_phone_others_title">Allow phone tasks for others</string>
-    <string name="channel_group_phone_warn_title">Let others control your phone?</string>
-    <string name="channel_group_phone_warn_body">Anyone in the group who @mentions ULTRON-PRO will be able to open apps and run tasks on your phone and see the results, and ULTRON-PRO can use your saved info for them. Only turn this on in small groups you trust. Group messages never unlock your screen.</string>
-    <string name="channel_group_phone_warn_confirm">Allow</string>
-    <string name="channel_group_setup_title">How to set up for servers &amp; groups</string>
+    <string name="channel_group_section_title">Mulazimëtir we guruppa söhbiti</string>
+    <string name="channel_group_allow_title">Mulazimëtir we guruppa söhbitide @ gha jawab bërishke yol qoyush</string>
+    <string name="channel_group_anyone_title">Guruppidiki herqandaq kishining @ arqiliq ishlitishige yol qoyush</string>
+    <string name="channel_group_anyone_sub">Bashqilar peqet paranglishalaydu, tëlëfoningiz we shexsiy uchurliringizni ishlitelmeydu.</string>
+    <string name="channel_group_phone_others_title">Bashqilarning tëlëfonni kontrol qilip wezipe ijra qilishigha yol qoyush</string>
+    <string name="channel_group_phone_warn_title">Bashqilarning tëlëfoningizni kontrol qilishigha yol qoyamsiz?</string>
+    <string name="channel_group_phone_warn_body">Guruppida @ULTRON-PRO dëgen herqandaq kishi tëlëfoningizgha ep achquzalaydu, wezipe ijra qilduralaydu we netijisini köreleydu, ULTRON-PRO ular üchün siz saqlighan uchurlarnimu ishlitishi mumkin. Peqet ishenchlik kichik guruppilardila ëching. Guruppa uchurliri ëkraningizning qulupini hergiz achmaydu.</string>
+    <string name="channel_group_phone_warn_confirm">Yol qoyush</string>
+    <string name="channel_group_setup_title">Mulazimëtir / guruppa söhbitini tengshesh qedemliri</string>
 </resources>

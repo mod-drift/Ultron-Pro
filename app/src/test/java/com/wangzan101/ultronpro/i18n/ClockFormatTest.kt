@@ -22,7 +22,7 @@ class ClockFormatTest {
         assertEquals("9:30:05 PM", plain(ClockFormat.formatTime(t, use24Hour = false, Locale.US, withSeconds = true)))
     }
 
-    /** The clock on the interface follows the system hour clock and interface language, and no longer hard-codes the 24-hour clock. */
+    /** 界面上的钟点跟系统小时制和界面语言走,不再写死 24 小时制。 */
     @Test
     fun clockUsesSystemHourCycleAndUiLanguage() {
         val at = 21L * 3_600_000 + 30 * 60_000 // 1970-01-01 21:30 UTC
@@ -31,7 +31,7 @@ class ClockFormatTest {
         assertEquals("9:30 PM", plain(ClockFormat.clock(at, ZoneOffset.UTC)))
         assertEquals("1970-01-01 9:30 PM", plain(ClockFormat.dateTime(at, ZoneOffset.UTC)))
         UiText.source = ResFileTexts.chinese
-        assertEquals("9 p.m. 30", ClockFormat.clock(at, ZoneOffset.UTC))
+        assertEquals("下午9:30", ClockFormat.clock(at, ZoneOffset.UTC))
         ClockFormat.uses24Hour = { true }
         assertEquals("21:30", ClockFormat.clock(at, ZoneOffset.UTC))
     }

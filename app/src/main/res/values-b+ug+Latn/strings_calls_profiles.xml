@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_voice_service">Realtime voice service</string>
-    <string name="calls_voice_profiles_intro">Save multiple realtime voice configurations. Incoming and outgoing calls use the default; one outgoing call can use another.</string>
-    <string name="calls_voice_selected">Default configuration</string>
-    <string name="calls_voice_status_untested">Connection test required</string>
-    <string name="calls_voice_status_tested">Connection tested</string>
-    <string name="calls_voice_select">Use as default</string>
-    <string name="calls_voice_delete">Delete configuration</string>
-    <string name="calls_voice_delete_confirm">Delete %1$s and its locally stored credentials? Existing call records are not deleted.</string>
-    <string name="calls_voice_test">Test connection</string>
-    <string name="calls_voice_testing">Testing…</string>
-    <string name="calls_voice_add">Add realtime voice configuration</string>
-    <string name="calls_voice_edit">Edit realtime voice configuration</string>
-    <string name="calls_voice_name">Configuration name</string>
-    <string name="calls_voice_endpoint">Endpoint (wss)</string>
-    <string name="calls_voice_model">Realtime dialogue model</string>
-    <string name="calls_voice_default_name">Default realtime voice</string>
-    <string name="calls_voice_protocol">Integrated realtime voice: recognition, dialogue and speech are handled by one service.</string>
-    <string name="calls_voice_credentials_keep">Leave blank to keep the saved credentials; entering new credentials replaces them and requires another connection test.</string>
+    <string name="calls_voice_service">Heqiqiy waqitliq awaz mulazimiti</string>
+    <string name="calls_voice_profiles_intro">Bir qanche yürüsh heqiqiy waqitliq awaz seplimisini saqlighili bolidu. Tëlëfon ëlish we tëlëfon qilishta köngüldiki halette oxshash bir yürüsh ishlitilidu, ayrim bir qëtimliq tëlëfon qilishta bashqisini tallighili bolidu.</string>
+    <string name="calls_voice_selected">Nöwettiki köngüldiki seplime</string>
+    <string name="calls_voice_status_untested">Ulinish sinalmidi</string>
+    <string name="calls_voice_status_tested">Ulinish sinaldi</string>
+    <string name="calls_voice_select">Köngüldiki qilish</string>
+    <string name="calls_voice_delete">Seplimini öchürüsh</string>
+    <string name="calls_voice_delete_confirm">«%1$s» we mushu üskünide saqlan\'ghan kimlik uchurini öchüremsiz? Mewjut sözlishish xatiriliri öchürülmeydu.</string>
+    <string name="calls_voice_test">Ulinishni sinash</string>
+    <string name="calls_voice_testing">Siniliwatidu…</string>
+    <string name="calls_voice_add">Heqiqiy waqitliq awaz seplimisi qoshush</string>
+    <string name="calls_voice_edit">Heqiqiy waqitliq awaz seplimisini tehrirlesh</string>
+    <string name="calls_voice_name">Seplime nami</string>
+    <string name="calls_voice_endpoint">Ulanma adrësi (wss)</string>
+    <string name="calls_voice_model">Heqiqiy waqitliq söhbet modëli</string>
+    <string name="calls_voice_default_name">Köngüldiki heqiqiy waqitliq awaz</string>
+    <string name="calls_voice_protocol">Bir gewdileshken heqiqiy waqitliq awaz: tonush, söhbet we awaz chiqirishni oxshash bir mulazimet tamamlaydu.</string>
+    <string name="calls_voice_credentials_keep">Bosh qaldurulsa saqlan\'ghan kimlik uchuri saqlap qëlinidu; yëngi kimlik uchuri toldurulsa eslidiki qimmetning ornini alidu hemde ulinishni qayta sinash kërek bolidu.</string>
 </resources>

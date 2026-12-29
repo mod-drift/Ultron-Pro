@@ -89,7 +89,7 @@ object TaskMemoryRecorder {
             .distinct().take(APP_MAX)
 
     private fun sites(events: List<RunEvent>, acts: List<RunEvent.Activity>): List<String> =
-        (acts.mapNotNull { it.target }.filter { it.startsWith(SITE_PREFIX) }.map { it.removePrefix(SITE_PREFIX).trim() } +
+        (acts.mapNotNull { it.target }.filter { target -> SITE_PREFIXES.any(target::startsWith) }.map { target -> SITE_PREFIXES.first { target.startsWith(it) }.let { target.removePrefix(it).trim() } } +
             events.filterIsInstance<RunEvent.Observed>().mapNotNull { it.place?.takeIf { p -> p.kind == PlaceKind.Site }?.name })
             .distinct().take(SITE_MAX)
 
@@ -97,14 +97,14 @@ object TaskMemoryRecorder {
     private fun where(target: String?, appLabel: (String) -> String): String? = target?.let {
         when {
             it.isBlank() -> null
-            it.startsWith(SITE_PREFIX) -> it.removePrefix(SITE_PREFIX).trim()
+            SITE_PREFIXES.any(it::startsWith) -> SITE_PREFIXES.first { prefix -> it.startsWith(prefix) }.let { prefix -> it.removePrefix(prefix) }.trim()
             PACKAGE_NAME_RE.matches(it) -> appLabel(it)
             else -> it
         }
     }
 
     /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
-    private const val SITE_PREFIX = "网站 "
+    private val SITE_PREFIXES = listOf("网站 ", "website ")
 
     private const val GOAL_MAX = 120
     private const val CONCLUSION_MAX = 200

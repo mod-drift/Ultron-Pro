@@ -8,9 +8,9 @@ class AttachmentLinesTest {
     @Test fun composeWritesWhatParseReads() {
         val files = listOf("/workspace/inbox/a.png" to "3 KB", "/workspace/inbox/b.docx" to "1.0 MB")
         val text = AttachmentLines.compose("查一下", files)
-        assertEquals("查一下\n附件:/workspace/inbox/a.png(3 KB)\n附件:/workspace/inbox/b.docx(1.0 MB)", text)
+        assertEquals("查一下\nAttachments:/workspace/inbox/a.png(3 KB)\nAttachments:/workspace/inbox/b.docx(1.0 MB)", text)
         assertEquals(AttachmentLines.Parsed(files, "查一下"), AttachmentLines.parse(text))
-        assertEquals("附件:/workspace/inbox/a.png(3 KB)", AttachmentLines.compose("", listOf("/workspace/inbox/a.png" to "3 KB")))
+        assertEquals("Attachments:/workspace/inbox/a.png(3 KB)", AttachmentLines.compose("", listOf("/workspace/inbox/a.png" to "3 KB")))
     }
 
     // 旧对话里存下的写法:名字里带括号、只有附件没有话、大小是字节
@@ -18,6 +18,18 @@ class AttachmentLinesTest {
         assertEquals(
             AttachmentLines.Parsed(listOf("/workspace/inbox/报表 (1).csv" to "2 KB", "/workspace/inbox/x" to "512 B"), ""),
             AttachmentLines.parse("附件:/workspace/inbox/报表 (1).csv(2 KB)\n附件:/workspace/inbox/x(512 B)"),
+        )
+    }
+
+    @Test fun historicalChineseMarkerParsesWithCurrentWords() {
+        val files = listOf("/workspace/inbox/a.png" to "3 KB", "/workspace/inbox/b.pdf" to "2 B")
+        assertEquals(
+            AttachmentLines.Parsed(files, "看一下"),
+            AttachmentLines.parse("看一下\n附件:/workspace/inbox/a.png(3 KB)\n附件:/workspace/inbox/b.pdf(2 B)"),
+        )
+        assertEquals(
+            AttachmentLines.Parsed(files, "look"),
+            AttachmentLines.parse("look\nAttachments:/workspace/inbox/a.png(3 KB)\nAttachments:/workspace/inbox/b.pdf(2 B)"),
         )
     }
 

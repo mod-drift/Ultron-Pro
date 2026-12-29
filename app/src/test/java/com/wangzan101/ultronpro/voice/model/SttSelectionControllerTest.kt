@@ -175,7 +175,7 @@ class SttSelectionControllerTest {
         assertSame(catalog, environment.stt.catalog)
     }
 
-    /** Note the language received by the adapter and do not actually start recording. */
+    /** 记下适配器收到的语言,不真的开录音。 */
     private fun spokenLanguage(model: VoiceModel, callerLanguage: String?): String {
         var seen = "<not started>"
         val session = object : com.wangzan101.ultronpro.voice.SpeechSession {
@@ -199,14 +199,14 @@ class SttSelectionControllerTest {
         return seen
     }
 
-    @Test fun `self-hosted streaming recognition speaks the language set on the service and none when it is left on automatic`() {
+    @Test fun `self-hosted streaming recognition speaks the language set on the service, and none when it is left on automatic`() {
         fun funAsr(language: String) = VoiceModel("s", "m", "M", stt = SttBinding(SttProtocol.FunAsrStreaming, endpoint = "ws://h:1", language = language))
-        // No: no language specified, no caller (interface language)
+        // 没设:不指定语言,不跟调用方(界面语言)
         assertEquals("", spokenLanguage(funAsr(""), "zh-CN"))
         assertEquals("", spokenLanguage(funAsr(""), null))
-        // Set: for use, same as for callers
+        // 设了:用设的,同样不看调用方
         assertEquals("ja", spokenLanguage(funAsr("ja"), "zh-CN"))
-        // The empty string that goes down to the protocol is "automatic" and no language
+        // 传下去的空串到了协议那里就是「自动」,不发语言
         assertEquals(com.wangzan101.ultronpro.voice.AsrLanguage.Auto, com.wangzan101.ultronpro.voice.model.adapters.asrLanguage(""))
         assertEquals(com.wangzan101.ultronpro.voice.AsrLanguage.Japanese, com.wangzan101.ultronpro.voice.model.adapters.asrLanguage("ja"))
         assertEquals(com.wangzan101.ultronpro.voice.AsrLanguage.Cantonese, com.wangzan101.ultronpro.voice.model.adapters.asrLanguage("yue"))
@@ -224,7 +224,7 @@ class SttSelectionControllerTest {
     }
 
     @Test fun chainSkipsOuterTimeoutForOnDevice() = kotlinx.coroutines.runBlocking {
-        // This machine recognizes the time limit for recording itself, and no longer uploads the 30 in the chain
+        // 本机识别自己按录音长短限时,链上不再套整段上传那 30 秒(否则慢机器会被当成「连不上」)
         val slow = object : com.wangzan101.ultronpro.voice.model.adapters.SttAdapter {
             override val protocol = SttProtocol.OnDevice
             override fun spec(model: ResolvedVoiceModel) = com.wangzan101.ultronpro.voice.SpeechEngineSpec.OnDevice(model.model.id)
@@ -233,7 +233,7 @@ class SttSelectionControllerTest {
             override fun utterance(context: android.content.Context, model: ResolvedVoiceModel, language: String?):
                 com.wangzan101.ultronpro.voice.model.adapters.UtteranceTranscribe = { _ ->
                 kotlinx.coroutines.delay(400)
-                "this machine"
+                "本机"
             }
         }
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
@@ -244,6 +244,6 @@ class SttSelectionControllerTest {
         val text = env.stt.transcribeChain(android.content.ContextWrapper(null), listOf(ref), "zh-CN", attemptTimeoutMs = 50)(
             com.wangzan101.ultronpro.voice.Wav.silence(80),
         )
-        assertEquals("This is the machine", text)
+        assertEquals("本机", text)
     }
 }

@@ -29,8 +29,8 @@ class CallHistoryTest {
 
     private fun record(id: Int) = CallRecord(
         id = id.toString(), number = null, direction = CallDirection.INCOMING,
-        startedAtMs = id.toLong(), endedAtMs = id + 1L, result = "The call is over",
-        transcript = listOf(CallTranscriptLine("caller", "Leave a message. \n, please contact tomorrow."), CallTranscriptLine("assistant", "I'll tell you.")),
+        startedAtMs = id.toLong(), endedAtMs = id + 1L, result = "通话已结束",
+        transcript = listOf(CallTranscriptLine("caller", "留言。\n请于明日联系。"), CallTranscriptLine("assistant", "我会转告。")),
     )
 
     @Test fun handledChangesAndRemovalPersistWithoutRewritingTranscript() = runBlocking {
@@ -92,7 +92,7 @@ class CallHistoryTest {
         for (id in 1..51) assertEquals(CallHistory.Result.SAVED, history.append(record(id)))
         assertEquals((51 downTo 2).map(Int::toString), storage.records.map(CallRecord::id))
         val legacy = Json.decodeFromString<CallRecord>(
-            """{"id":"legacy","number":null,"direction":"INCOMING","startedAtMs":1,"endedAtMs":2,"result":"Call ended","transcript":[]}""",
+            """{"id":"legacy","number":null,"direction":"INCOMING","startedAtMs":1,"endedAtMs":2,"result":"通话已结束","transcript":[]}""",
         )
         assertFalse(legacy.handled)
         assertNull(legacy.task)
@@ -103,45 +103,45 @@ class CallHistoryTest {
 
     @Test fun summaryAndFollowUpStatusesSurviveSerialization() {
         val original = record(1).copy(summary = CallSummary(
-            purpose = "Ask for business hours",
-            followUpDraft = "What time is Friday?",
-            uncertainties = listOf("Time is not confirmed"),
-            actions = listOf(CallFollowUp("Call back", CallFollowUp.Status.PENDING)),
+            purpose = "询问营业时间",
+            followUpDraft = "关于刚才的电话，请问周五几点营业？",
+            uncertainties = listOf("时间尚未确认"),
+            actions = listOf(CallFollowUp("回复来电", CallFollowUp.Status.PENDING)),
         ))
         assertEquals(original, Json.decodeFromString<CallRecord>(Json.encodeToString(original)))
-        assertEquals(CallFollowUp.Status.UNKNOWN, CallFollowUp("To be confirmed").status)
+        assertEquals(CallFollowUp.Status.UNKNOWN, CallFollowUp("待确认").status)
     }
 
     @Test fun editedDraftSurvivesReopenAndFailedSavePreservesOriginal() = runBlocking {
-        val original = record(1).copy(summary = CallSummary(purpose = "Request for quotations", followUpDraft = "Original draft"), summaryStatus = SummaryStatus.READY)
+        val original = record(1).copy(summary = CallSummary(purpose = "询价", followUpDraft = "原草稿"), summaryStatus = SummaryStatus.READY)
         val storage = MemoryStorage(listOf(original))
         val history = CallHistory(storage)
-        assertEquals(CallHistory.Result.SAVED, history.saveFollowUpDraft(original.id, "  Modified Follow-up Message  "))
+        assertEquals(CallHistory.Result.SAVED, history.saveFollowUpDraft(original.id, "  修改后的跟进消息  "))
         val reopened = CallHistory(storage)
         reopened.load()
-        val expected = original.copy(summary = original.summary!!.copy(followUpDraft = "Modified Follow-up Message"))
+        val expected = original.copy(summary = original.summary!!.copy(followUpDraft = "修改后的跟进消息"))
         assertEquals(expected, reopened.state.value.single())
         storage.failWrite = true
-        assertEquals(CallHistory.Result.WRITE_FAILED, reopened.saveFollowUpDraft(original.id, "We can't lose the old draft"))
+        assertEquals(CallHistory.Result.WRITE_FAILED, reopened.saveFollowUpDraft(original.id, "不能丢掉旧草稿"))
         assertEquals(expected, reopened.state.value.single())
         storage.failWrite = false
         reopened.delete(original.id)
-        assertEquals(CallHistory.Result.NOT_FOUND, reopened.saveFollowUpDraft(original.id, "Deleting call if not revived"))
+        assertEquals(CallHistory.Result.NOT_FOUND, reopened.saveFollowUpDraft(original.id, "不复活已删除的通话"))
     }
 
     @Test fun manuallyWrittenDraftPreservesLegacySummaryAndHandlingState() = runBlocking {
         val original = record(1).copy(handled = true, summaryStatus = SummaryStatus.READY,
-            summary = CallSummary(purpose = "Confirm the mattress size", actions = listOf(CallFollowUp("Additional Dimensions"))))
+            summary = CallSummary(purpose = "确认床垫尺寸", actions = listOf(CallFollowUp("补充尺寸"))))
         val storage = MemoryStorage(listOf(original))
         val history = CallHistory(storage)
-        assertEquals(CallHistory.Result.SAVED, history.saveFollowUpDraft(original.id, "Please fill in the mattress size."))
+        assertEquals(CallHistory.Result.SAVED, history.saveFollowUpDraft(original.id, "请补充床垫尺寸。"))
         val reopened = CallHistory(storage).also { it.load() }
-        assertEquals(original.copy(summary = original.summary!!.copy(followUpDraft = "Please fill in the mattress size.")),
+        assertEquals(original.copy(summary = original.summary!!.copy(followUpDraft = "请补充床垫尺寸。")),
             reopened.state.value.single())
     }
 
     @Test fun oldSummaryDecodesWithoutDraft() {
-        val summary = Json.decodeFromString<CallSummary>(""""purpose": "Query", "actions":[}""")
+        val summary = Json.decodeFromString<CallSummary>("""{"purpose":"询价","actions":[]}""")
         assertNull(summary.followUpDraft)
     }
 
@@ -166,7 +166,7 @@ class CallHistoryTest {
     @Test fun cancellationDoesNotReplaceAnAlreadySavedSummary() = runBlocking {
         val original = record(1).copy(summaryStatus = SummaryStatus.FAILED)
         val history = CallHistory(MemoryStorage(listOf(original)))
-        val summary = CallSummary(purpose = "Ask for business hours")
+        val summary = CallSummary(purpose = "询问营业时间")
         val entered = CompletableDeferred<Unit>()
         val retry = launch {
             history.retryFailedSummary(original.id) {
@@ -181,14 +181,14 @@ class CallHistoryTest {
     }
 
     @Test fun outgoingTaskRoundTripsWithoutClaimingCompletionOrReusingItOnTheNextCall() = runBlocking {
-        val task = CallTaskBrief("Ask for service time", listOf("Open the door on the weekend?"), "The door store", "No appointment").validatedSnapshot()
+        val task = CallTaskBrief("问清服务时间", listOf("周末开门吗？"), "门店", "不预约").validatedSnapshot()
         val report = CallAudioReport(3, 3, CallAudioReport.Turn.TRANSCRIPT_RECEIVED, 2880, 1920, 1920,
             inputFramesAfterLastReply = 50, inputSignalFramesAfterLastReply = 20, recognitionFailures = 1)
-        val attempted = record(1).copy(direction = CallDirection.OUTGOING, result = "The call is over", task = task, audioReport = report)
+        val attempted = record(1).copy(direction = CallDirection.OUTGOING, result = "通话已结束", task = task, audioReport = report)
         val decoded = Json.decodeFromString<CallRecord>(Json.encodeToString(attempted))
         assertEquals(task, decoded.task)
         assertEquals(report, decoded.audioReport)
-        assertEquals("The call is over", decoded.result)
+        assertEquals("通话已结束", decoded.result)
         assertFalse(decoded.handled)
         assertFalse(decoded.toString().contains(task.goal))
 

@@ -147,7 +147,7 @@ class FileTriggerStoreTest {
             dispatched += window.dueAtMs to trigger.goal
             store.mark(window.key, TriggerWindowState.Delivered)
         }
-        // Busy at point: no claim, scheduled today, 08:00
+        // 到点时忙:没认领,排期停在今天 08:00
         engine(store).fire(due)
         assertTrue(store.windows().isEmpty())
         val original = store.get("task")!!
@@ -181,7 +181,7 @@ class FileTriggerStoreTest {
             val opened = FileTriggerStore(file).get("reminder")!!
             val draft = opened.toPlanDraft().copy(content = "new text", clock = clock)
 
-            // Chat first, date change, repeat clocks still being 09:00; the table in the settings is still with the plan when it is open.
+            // 聊天先改日期，重复钟点仍为 09:00；设置里的表单仍拿着打开时的计划。
             val chatStore = FileTriggerStore(file)
             val current = chatStore.get(opened.id)!!
             chatStore.upsert(current.rescheduledTo(movedTo, chatStore.windows()))
@@ -378,17 +378,17 @@ class FileTriggerStoreTest {
     @Test fun reminderAndCalendarSettingsSurviveStoreReopen() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
         FileTriggerStore(file).upsert(TriggerDefinition("daily", "thread", "remind", 1_000,
-            reminderText = "Time for water", calendarTime = "09:00", calendarZone = "Asia/Shanghai",
+            reminderText = "该喝水了", calendarTime = "09:00", calendarZone = "Asia/Shanghai",
             calendarDays = listOf(1, 5)))
         val restored = FileTriggerStore(file).get("daily")!!
-        assertEquals("Time for water", restored.reminderText)
+        assertEquals("该喝水了", restored.reminderText)
         assertEquals("09:00", restored.calendarTime)
         assertEquals(listOf(1, 5), restored.calendarDays)
     }
 
     @Test fun conditionStateSurvivesStoreReopen() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
-        FileTriggerStore(file).upsert(TriggerDefinition("price", "thread", "Tell me", 1_000, conditionGoal = "The price drop exceeded the 50",
+        FileTriggerStore(file).upsert(TriggerDefinition("price", "thread", "告诉我", 1_000, conditionGoal = "降价超过 50",
             notifyWhen = ConditionNotify.EachTimeMet, cooldownMs = 60_000, lastValue = "¥680",
             baselineValue = "¥700", baselineAtMs = 10, lastFiredAtMs = 10))
         val restored = FileTriggerStore(file).get("price")!!
@@ -400,10 +400,10 @@ class FileTriggerStoreTest {
         assertEquals(10L, restored.lastFiredAtMs)
     }
 
-    // Source is extended: Store sidecar, not in the main document, and the old version is still able to read the whole plan.
+    // 来源属于扩展状态:存进 sidecar,不写进主文件,旧版严格解码仍能读整份计划。
     @Test fun preauthorizedCallNumberSurvivesReopenWithoutEnteringTheMainFile() {
         val file = Files.createTempDirectory("trigger-preauth").resolve("triggers.json").toFile()
-        FileTriggerStore(file).upsert(TriggerDefinition("call", "thread", "Call", 1_000, preauthorizedCallNumber = "+12025550123"))
+        FileTriggerStore(file).upsert(TriggerDefinition("call", "thread", "打电话", 1_000, preauthorizedCallNumber = "+12025550123"))
 
         assertEquals("+12025550123", FileTriggerStore(file).get("call")!!.preauthorizedCallNumber)
         assertEquals(false, file.readText().contains("preauthorized"))
@@ -413,8 +413,8 @@ class FileTriggerStoreTest {
     @Test fun sourceSurvivesStoreReopenWithoutEnteringTheMainFile() {
         val file = Files.createTempDirectory("trigger-source").resolve("triggers.json").toFile()
         val store = FileTriggerStore(file)
-        store.upsert(TriggerDefinition("ext", "thread", "Inspection", 1_000, source = TriggerSource.External))
-        store.upsert(TriggerDefinition("mine", "thread", "Synchronising folder", 2_000, reminderText = "Drink", source = TriggerSource.User))
+        store.upsert(TriggerDefinition("ext", "thread", "检查", 1_000, source = TriggerSource.External))
+        store.upsert(TriggerDefinition("mine", "thread", "提醒", 2_000, reminderText = "喝水", source = TriggerSource.User))
 
         val restored = FileTriggerStore(file)
         assertEquals(TriggerSource.External, restored.get("ext")!!.source)
@@ -424,10 +424,10 @@ class FileTriggerStoreTest {
         Json.decodeFromString<TriggerSnapshot>(file.readText())
     }
 
-    // No new fields in the plan file saved before the upgrade: read as usual, on default
+    // 升级前存下的计划文件没有新字段:照常读,按默认值算
     @Test fun planFileFromBeforeConditionStateStillLoads() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
-        file.writeText("""{triggers:["id": "old", "threadId": "thread" , "goal": "Tell me," "nextAtMs": 1000, "conditionGoal": " Rain" , "lastConditionMet":true" , "windows":[ }""")
+        file.writeText("""{"triggers":[{"id":"old","threadId":"thread","goal":"告诉我","nextAtMs":1000,"conditionGoal":"下雨","lastConditionMet":true}],"windows":[]}""")
         val restored = FileTriggerStore(file).get("old")!!
         assertEquals(true, restored.lastConditionMet)
         assertEquals(ConditionNotify.BecomesMet, restored.notifyWhen)
@@ -438,11 +438,11 @@ class FileTriggerStoreTest {
     @Test fun oldReaderCanStillReadEveryPlanAfterConditionStateIsSaved() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
         val store = FileTriggerStore(file)
-        store.upsert(TriggerDefinition("fixed", "thread", "Synchronising folder", 1_000, reminderText = "Drink"))
-        store.upsert(TriggerDefinition("price", "thread", "Tell me", 2_000, conditionGoal = "Price reduction",
+        store.upsert(TriggerDefinition("fixed", "thread", "提醒", 1_000, reminderText = "喝水"))
+        store.upsert(TriggerDefinition("price", "thread", "告诉我", 2_000, conditionGoal = "降价",
             notifyWhen = ConditionNotify.EachTimeMet, cooldownMs = 60_000, baselineValue = "¥700"))
 
-        // Read the main file with the same strict decoding as the old version; the extended field must be only in sidecar and not allow the old version to empty the whole plan.
+        // 用旧版同样的严格解码读取主文件；扩展字段必须只在 sidecar 中，不能让旧版清空全部计划。
         val oldSchema = Json.decodeFromString<TriggerSnapshot>(file.readText())
         assertEquals(setOf("fixed", "price"), oldSchema.triggers.map { it.id }.toSet())
         assertEquals(false, file.readText().contains("baselineValue"))
@@ -481,7 +481,7 @@ class FileTriggerStoreTest {
 
     @Test fun damagedConditionSidecarDoesNotDamageMainPlans() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
-        FileTriggerStore(file).upsert(TriggerDefinition("fixed", "thread", "Synchronising folder", 1_000, reminderText = "Drink"))
+        FileTriggerStore(file).upsert(TriggerDefinition("fixed", "thread", "提醒", 1_000, reminderText = "喝水"))
         val sidecar = File(file.parentFile, file.name + ".conditions")
         sidecar.writeText("not json")
 
@@ -492,20 +492,20 @@ class FileTriggerStoreTest {
     }
     @Test fun miniAppFeedFieldsRoundTripThroughTheSidecarOnly() {
         val file = Files.createTempDirectory("trigger-miniapp").resolve("triggers.json").toFile()
-        val plan = TriggerDefinition("feed-1", "conv", "It's a price", 1_000, intervalMs = 3_600_000,
+        val plan = TriggerDefinition("feed-1", "conv", "看现价", 1_000, intervalMs = 3_600_000,
             source = TriggerSource.User, miniappId = "price-8c21", miniappFeed = "daily")
         FileTriggerStore(file).upsert(plan)
 
         assertEquals(plan, FileTriggerStore(file).get("feed-1"))
-        // The main file does not have new fields: the old version (unknown keys will not be read in full) can still be read.
+        // 主文件不带新字段：旧版本（不认识的键会整份读不出来）照样能读
         assertEquals(false, file.readText().contains("miniapp"))
         assertEquals(null, Json.decodeFromString<TriggerSnapshot>(file.readText()).triggers.single().miniappId)
     }
 
     @Test fun plansWrittenBeforeMiniAppsStillLoad() {
         val file = Files.createTempDirectory("trigger-old").resolve("triggers.json").toFile()
-        // Old version: Main file plus an extension without small application fields
-        val old = TriggerDefinition("plain", "conv", "Synchronising folder", 1_000, reminderText = "Drink")
+        // 旧版本写的：主文件加一份没有小应用字段的扩展状态
+        val old = TriggerDefinition("plain", "conv", "提醒", 1_000, reminderText = "喝水")
         file.writeText(Json.encodeToString(TriggerSnapshot.serializer(), TriggerSnapshot(listOf(old), emptyList())))
         File(file.parentFile, file.name + ".conditions").writeText("""{"states":{"plain":{"source":"User"}}}""")
 
@@ -517,7 +517,7 @@ class FileTriggerStoreTest {
 
     @Test fun channelOriginRoundTripsThroughTheSidecarOnly() {
         val file = Files.createTempDirectory("trigger-channel").resolve("triggers.json").toFile()
-        val plan = TriggerDefinition("ch-1", "telegram-t", "Every morning, the weather", 1_000, intervalMs = 86_400_000,
+        val plan = TriggerDefinition("ch-1", "telegram-t", "每天早上报天气", 1_000, intervalMs = 86_400_000,
             channelPeer = com.wangzan101.ultronpro.core.run.ChannelPeer("telegram", "42", "telegram-t"))
         FileTriggerStore(file).upsert(plan)
 
@@ -527,14 +527,14 @@ class FileTriggerStoreTest {
     }
 
     @Test fun aPlanMadeInAGroupKeepsWhoItIsForButNotTheMessageItWasMadeFrom() {
-        // The party in the group built the plan with the response to the message; the plan was saved to remember who it was, and never returned to the message at the point
+        // 群里建计划的那一方带着那条消息的回复位置;计划存下来(新建、编辑)只记是谁,以后每次到点不再回到那条消息下面
         val file = Files.createTempDirectory("trigger-channel-reply").resolve("triggers.json").toFile()
         val peer = com.wangzan101.ultronpro.core.run.ChannelPeer("slack", "U1", "slack-group_C1_U1", group = "C1", replyReference = "123.1")
-        val plan = TriggerDefinition("ch-2", peer.threadId, "Every morning, the weather", 1_000, intervalMs = 86_400_000, channelPeer = peer)
+        val plan = TriggerDefinition("ch-2", peer.threadId, "每天早上报天气", 1_000, intervalMs = 86_400_000, channelPeer = peer)
         val store = FileTriggerStore(file)
         store.upsert(plan)
         assertEquals(peer.withoutReplyReference(), store.get("ch-2")!!.channelPeer)
-        assertTrue(store.edit(plan.copy(goal = "Every morning, the weather and air")))
+        assertTrue(store.edit(plan.copy(goal = "每天早上报天气和空气")))
         assertEquals(peer.withoutReplyReference(), FileTriggerStore(file).get("ch-2")!!.channelPeer)
     }
 }

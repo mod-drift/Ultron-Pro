@@ -26,7 +26,7 @@ class KeyguardDiagnosticsTest {
     }
 
     @Test fun namesAreAsciiAndLengthLimited() {
-        val name = KeyguardDiagnostics.name("x".repeat(200) + "Secrets")
+        val name = KeyguardDiagnostics.name("x".repeat(200) + "秘密")
         assertEquals(160, name.length)
         assertTrue(name.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_.\$:/-" })
         assertEquals("unknown", KeyguardDiagnostics.name(null))
@@ -48,9 +48,9 @@ class KeyguardDiagnosticsTest {
             "keyguard_source[source=none,display_ids=0/2,legacy_windows=3,active_root=none]",
             KeyguardDiagnostics.source("none", listOf(0, 2), 3, null),
         )
-        val redacted = KeyguardDiagnostics.source("none", emptyList(), 0, "Password user\nnext")
+        val redacted = KeyguardDiagnostics.source("none", emptyList(), 0, "密码 user\nnext")
         assertFalse('\n' in redacted)
-        assertFalse("Password" in redacted)
+        assertFalse("密码" in redacted)
     }
 
     @Test fun windowInventoryContainsOnlyTechnicalProperties() {

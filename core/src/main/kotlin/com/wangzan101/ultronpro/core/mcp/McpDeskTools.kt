@@ -254,7 +254,7 @@ class McpDeskTools(
 
         /**
          * Instructions given to the other party when connecting. Agreement: ULTRON-PRO is given the user's original words, not expanded (plus materials ULTRON-PRO cannot see); Leave out anything users haven't said: requirements, restrictions,
-         * Report which items and formats, what to do if they fail, steps, as well as retrys, waiting, unlocking, and when to stop and ask the user. These ULTRON-PROs handle them by clicking the settings on their phones,
+         * Report which items and formats, what to do if they fail, steps, as well as retrys, waiting, unlocking, and when to stop and ask the user. These UltronPros handle them by clicking the settings on their phones,
          * Adding it changes the user's meaning, so I gave it the reason and an example together (test: the user only said "check the Dongchedi homepage," and the other party added read-only constraints, report format, and statements before installation).
          * Do not list ULTRON-PRO's internal rules (once you write the other party, treat it as a rule to be conveyed, attach every sentence). What can be done? Just put it in plain language to describe several categories.
          */

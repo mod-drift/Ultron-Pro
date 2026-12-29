@@ -49,7 +49,7 @@ class VolcRealtimeClientTest {
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { protocolClosed.complete(Unit) }
             }))
             val transport = transport(server, http)
-            val connect = async { transport.connect(VolcRealtimeCredentials(apiKey = "test-key"), VolcRealtimeConfig("ULTRON-PRO speaks plainly.")) }
+            val connect = async { transport.connect(VolcRealtimeCredentials(apiKey = "test-key"), VolcRealtimeConfig("Mika speaks plainly.")) }
             val socket = withTimeout(3_000) { serverSocket.await() }
             val create = withTimeout(3_000) { messages.receive() }
             assertEquals("session.create", create.type)
@@ -63,7 +63,7 @@ class VolcRealtimeClientTest {
             assertNull(request.getHeader("Authorization"))
             val sessionConfig = create.getValue("session").jsonObject
             assertEquals("1.2.6.1", sessionConfig.getValue("model").jsonPrimitive.content)
-            assertEquals("ULTRON-PRO speaks plainly.", sessionConfig.getValue("instructions").jsonPrimitive.content)
+            assertEquals("Mika speaks plainly.", sessionConfig.getValue("instructions").jsonPrimitive.content)
             val audioConfig = sessionConfig.getValue("audio").jsonObject
             val input = audioConfig.getValue("input").jsonObject.getValue("format").jsonObject
             val output = audioConfig.getValue("output").jsonObject
@@ -78,11 +78,11 @@ class VolcRealtimeClientTest {
             val observed = Channel<VolcRealtimeEvent>(32)
             val collect = async { session.events.collect { observed.send(it) } }
 
-            val config = CallConfig(greeting = "Hello")
+            val config = CallConfig(greeting = "你好")
             assertTrue(session.sendGreeting(CallPolicy.spokenGreeting(config.greeting, hasTask = false)))
             val greet = withTimeout(3_000) { messages.receive() }
             assertEquals("speech_text_buffer.commit", greet.type)
-            assertEquals("Hello", greet.getValue("text").jsonPrimitive.content)
+            assertEquals("你好", greet.getValue("text").jsonPrimitive.content)
             val pcm = ByteArray(VolcRealtimeClient.INPUT_CHUNK_BYTES + 4) { it.toByte() }
             assertFalse(session.sendPcm16(pcm, 3))
             assertTrue(session.sendPcm16(pcm, VolcRealtimeClient.INPUT_CHUNK_BYTES))
@@ -100,16 +100,16 @@ class VolcRealtimeClientTest {
                 """{"type":"response.output_audio.delta","response_id":"old","delta":"AQI="}""",
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"user-1"}""",
                 """{"type":"response.output_audio.delta","response_id":"old","delta":"AgI="}""",
-                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"Hello"}""",
-                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"Hello"}""",
-                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"user-1","transcript":"Hello. "}""",
+                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"你好"}""",
+                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"你好呀"}""",
+                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"user-1","transcript":"你好呀。"}""",
                 """{"type":"response.output_audio.started","response_id":"new"}""",
                 // The previous response's cancel acknowledgment may follow the replacement's start.
                 """{"type":"response.canceled","response_id":"old"}""",
                 """{"type":"response.output_audio.delta","response_id":"old","delta":"AgI="}""",
                 """{"type":"response.output_audio.delta","response_id":"new","delta":"AwQ="}""",
-                """{"type":"response.output_text.delta","delta":"Hello"}""",
-                """{"type":"response.output_text.done","text":"Hello"}""",
+                """{"type":"response.output_text.delta","delta":"您好"}""",
+                """{"type":"response.output_text.done","text":"您好"}""",
                 """{"type":"response.output_audio.done","response_id":"new"}""",
                 """{"type":"response.canceled"}""",
             ).forEach { assertTrue(socket.send(it)) }
@@ -117,13 +117,13 @@ class VolcRealtimeClientTest {
                 assertEquals(VolcRealtimeEvent.AssistantAudioStarted, observed.receive())
                 assertArrayEquals(byteArrayOf(1, 2), (observed.receive() as VolcRealtimeEvent.Audio).pcm)
                 assertEquals(VolcRealtimeEvent.UserSpeaking, observed.receive())
-                assertEquals(VolcRealtimeEvent.UserTranscript("Hello", false), observed.receive())
-                assertEquals(VolcRealtimeEvent.UserTranscript("Hello", false), observed.receive())
-                assertEquals(VolcRealtimeEvent.UserTranscript("Hello.", true), observed.receive())
+                assertEquals(VolcRealtimeEvent.UserTranscript("你好", false), observed.receive())
+                assertEquals(VolcRealtimeEvent.UserTranscript("你好呀", false), observed.receive())
+                assertEquals(VolcRealtimeEvent.UserTranscript("你好呀。", true), observed.receive())
                 assertEquals(VolcRealtimeEvent.UserSpeechEnded, observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantAudioStarted, observed.receive())
                 assertArrayEquals(byteArrayOf(3, 4), (observed.receive() as VolcRealtimeEvent.Audio).pcm)
-                assertEquals(VolcRealtimeEvent.AssistantTranscript("Hello"), observed.receive())
+                assertEquals(VolcRealtimeEvent.AssistantTranscript("您好"), observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantTextEnded, observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantAudioEnded, observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantInterrupted, observed.receive())
@@ -132,7 +132,7 @@ class VolcRealtimeClientTest {
             session.close()
             session.close()
             assertFalse(session.sendPcm16(pcm))
-            assertFalse(session.sendGreeting("Here we go again"))
+            assertFalse(session.sendGreeting("又来了"))
             withTimeout(3_000) {
                 assertEquals("session.close", messages.receive().type)
                 protocolClosed.await()
@@ -148,7 +148,7 @@ class VolcRealtimeClientTest {
         withServer { server, http ->
             val prefix = "conversation.item.input_audio_transcription"
             val limit = 16_384
-            val longText = "Bye" + "Aah!".repeat(limit)
+            val longText = "再见" + "啊".repeat(limit)
             val sent = Channel<String>(8)
             server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
@@ -157,14 +157,14 @@ class VolcRealtimeClientTest {
                     when (type) {
                         "session.create" -> listOf(
                             """{"type":"session.created"}""",
-                            """{"type":"$prefix.delta","delta":"Goodbye"}""",
+                            """{"type":"$prefix.delta","delta":"再见"}""",
                             """{"type":"input_audio_buffer.committed"}""",
                             """{"type":"$prefix.completed"}""",
                             """{"type":"$prefix.completed","transcript":"$longText"}""",
                             """{"type":"$prefix.completed","transcript":"   "}""",
-                            """{"type":"$prefix.delta","delta":"Goodbye"}""",
+                            """{"type":"$prefix.delta","delta":"再见"}""",
                             """{"type":"$prefix.failed"}""",
-                            """{"type":"$prefix.completed","text":"Goodbye"}""",
+                            """{"type":"$prefix.completed","text":"再见"}""",
                         ).forEach { webSocket.send(it) }
                         "session.close" -> webSocket.send("""{"type":"session.closed"}""")
                     }
@@ -175,18 +175,18 @@ class VolcRealtimeClientTest {
                 }
             }))
             val expected = listOf(
-                VolcRealtimeEvent.UserTranscript("Bye", isFinal = false),
+                VolcRealtimeEvent.UserTranscript("再见", isFinal = false),
                 VolcRealtimeEvent.InputAudioCommitted,
-                VolcRealtimeEvent.UserTranscript("Bye", isFinal = true),
+                VolcRealtimeEvent.UserTranscript("再见", isFinal = true),
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserTranscript(longText.take(limit), isFinal = true, isCompleteFinal = false),
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserTranscriptionEmpty,
-                VolcRealtimeEvent.UserTranscript("Bye", isFinal = false),
+                VolcRealtimeEvent.UserTranscript("再见", isFinal = false),
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserTranscriptionFailed,
-                VolcRealtimeEvent.UserTranscript("Bye", isFinal = true),
+                VolcRealtimeEvent.UserTranscript("再见", isFinal = true),
                 VolcRealtimeEvent.UserSpeechEnded,
             )
             val session = transport(server, http).connect(VolcRealtimeCredentials(apiKey = "test-key"))
@@ -297,42 +297,42 @@ class VolcRealtimeClientTest {
         // appendAnswer for assistant delta. These are revisable full snapshots.
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"ask"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"Ask tomorrow"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"Ask what time the door will open tomorrow"}""",
-            """"type": "conversation.item.input_audio_transcription.delta", "item_id": "u1", "delta": "Question what time to open the door the day after tomorrow, no reservations"""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问明天"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问明天几点开门"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问后天几点开门，不要不要预约"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1"}""",
-            """{"type":"response.output_text.delta","delta":"Okay"}""",
-            """{"type":"response.output_text.delta","delta":"Okay"}""",
+            """{"type":"response.output_text.delta","delta":"好"}""",
+            """{"type":"response.output_text.delta","delta":"好"}""",
         ))
         val transcripts = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>()
-        assertEquals(listOf("Question", "Ask tomorrow", "Ask what time tomorrow it will open", "Ask me what time it is the day after tomorrow"),
+        assertEquals(listOf("问", "问明天", "问明天几点开门", "问后天几点开门，不要不要预约"),
             transcripts.filterNot { it.isFinal }.map { it.text })
-        assertEquals(VolcRealtimeEvent.UserTranscript("Ask me what time it is the day after tomorrow", true), transcripts.last())
-        assertEquals(listOf("Okay", "Okay"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(VolcRealtimeEvent.UserTranscript("问后天几点开门，不要不要预约", true), transcripts.last())
+        assertEquals(listOf("好", "好"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
     }
 
     @Test fun asrUsesExpectedTextFieldPriorityAndCompletedPayload() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","text":"Full snapshot","delta":"Cannot append"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","text":"","transcript":"Modified snapshot"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","content":"Final snapshot"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","delta":"Final complete version"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","text":"完整快照","delta":"不能追加"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","text":"","transcript":"修改后的快照"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","content":"最终快照"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","delta":"最终完整定稿"}""",
         ))
-        assertEquals(listOf("Full snapshot", "Modified Scrap", "Final snapshot", "Final finalised"),
+        assertEquals(listOf("完整快照", "修改后的快照", "最终快照", "最终完整定稿"),
             observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().map { it.text })
         assertTrue(observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().last().isCompleteFinal)
     }
 
     @Test fun completedEventCannotAuthorizeTruncatedSnapshotOrExplicitlyBlankFinal() = runBlocking {
-        val tooLong = "Long".repeat(16_385)
+        val tooLong = "长".repeat(16_385)
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"long"}""",
             """{"type":"conversation.item.input_audio_transcription.delta","item_id":"long","delta":"$tooLong"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"long"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"blank"}""",
-            """"type": "conversation.item.input_audio_transcription.delta", "item_id": "blank", "delta": "I'm done, you go"""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"blank","delta":"我说完了，你去打"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"blank","text":" "}""",
         ))
         val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
@@ -344,9 +344,9 @@ class VolcRealtimeClientTest {
     @Test fun snapshotAuthorizationNeedsCurrentCompletedEventAndNotJustPartialText() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"old"}""",
-            """"type": "conversation.item.input_audio_transcription.delta", "item_id": "old", "delta": "I'm done, you go"""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"我说完了，你去打"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"current"}""",
-            """"type": "conversation.item.input_audio_transcription.delta", "item_id": "current", "delta": "Don't hit first, there's one limit"""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"current","delta":"先别打，还有一个限制"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"old"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"current"}""",
         ))
@@ -355,22 +355,22 @@ class VolcRealtimeClientTest {
         val finals = transcripts.filter { it.isFinal }
         assertTrue(finals.all { it.isCompleteFinal })
         assertEquals(listOf(false, true), finals.map { it.isCurrentTurn })
-        assertEquals(listOf("I'm done. You go ahead", "Don't fight. There's one more limit"), finals.map { it.text })
+        assertEquals(listOf("我说完了，你去打", "先别打，还有一个限制"), finals.map { it.text })
     }
 
     @Test fun lateUserFinalIsArchivedOnceWithoutConsumingTheCurrentTurn() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"First sentence"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"第一句"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"Second sentence"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"First sentence completed"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"First sentence completed"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"Old delta"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"Second sentence continues"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"第一句完成"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"第一句完成"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"旧的增量"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句继续"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2"}""",
         ))
-        assertEquals(listOf("First sentence completed", "The second sentence goes on"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
+        assertEquals(listOf("第一句完成", "第二句继续"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
         assertEquals(listOf(false, true), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.isCurrentTurn })
     }
@@ -378,14 +378,14 @@ class VolcRealtimeClientTest {
     @Test fun lateUserFailureCannotClearTheCurrentItemsPartialText() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"First sentence"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"第一句"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"Second sentence"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句"}""",
             """{"type":"conversation.item.input_audio_transcription.failed","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"Second sentence continues"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句继续"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2"}""",
         ))
-        assertEquals(listOf("The second sentence goes on"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
+        assertEquals(listOf("第二句继续"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
         assertEquals(0, observed.count { it == VolcRealtimeEvent.UserTranscriptionFailed })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.PriorUserTranscriptionFailed })
@@ -415,27 +415,27 @@ class VolcRealtimeClientTest {
 
     @Test fun retiredTextBeforeAudioStartsCannotFinishTheReplacementReply() = runBlocking {
         val observed = observeFrames(listOf(
-            """{"type":"response.output_text.delta","response_id":"r1","delta":"Old beginning"}""",
+            """{"type":"response.output_text.delta","response_id":"r1","delta":"旧开头"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"response.output_text.delta","response_id":"r2","delta":"New answer"}""",
-            """{"type":"response.output_text.delta","response_id":"r1","delta":"Goodbye"}""",
+            """{"type":"response.output_text.delta","response_id":"r2","delta":"新答"}""",
+            """{"type":"response.output_text.delta","response_id":"r1","delta":"再见"}""",
             """{"type":"response.output_text.done","response_id":"r1"}""",
             """{"type":"response.output_text.done","response_id":"r2"}""",
         ))
-        assertEquals(listOf("Old beginning", "New Answer"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(listOf("旧开头", "新答"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.AssistantTextEnded })
     }
 
     @Test fun duplicateStartedFromAnOlderItemCannotReopenItOverCurrentSpeech() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"First sentence"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"第一句"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"Second sentence"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"Second sentence continues"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句继续"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"First sentence completed"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"第一句完成"}""",
         ))
         assertEquals(2, observed.count { it == VolcRealtimeEvent.UserSpeaking })
         assertEquals(listOf(true, false), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.isCurrentTurn })
@@ -444,20 +444,20 @@ class VolcRealtimeClientTest {
     @Test fun anonymousRepeatedTurnsAndEmptyRecognitionRemainCompatible() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","delta":"Hello"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","text":"Hello"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","delta":"你好"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","text":"你好"}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
             """{"type":"conversation.item.input_audio_transcription.failed"}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","text":" "}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","delta":"Hello"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","text":"Hello"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","delta":"你好"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","text":"你好"}""",
             """{"type":"response.output_audio.started"}""",
             """{"type":"response.output_audio.delta","delta":"AQI="}""",
         ))
         val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
-        assertEquals(listOf("Hello", "Hello"), finals.map { it.text })
+        assertEquals(listOf("你好", "你好"), finals.map { it.text })
         assertTrue(finals.all { it.isCurrentTurn })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserTranscriptionFailed })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserTranscriptionEmpty })
@@ -467,18 +467,18 @@ class VolcRealtimeClientTest {
     @Test fun firstNewIdentifiedDeltaAdoptsAnonymousSpeechButParkedItemsCannot() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"old"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"Old question"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"旧问题"}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"old suffix"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","delta":"Current prefix"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"new","delta":"Current prefix current suffix"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"old","text":"Old question completed"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"旧后缀"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","delta":"当前前缀"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"new","delta":"当前前缀当前后缀"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"old","text":"旧问题完成"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"new"}""",
         ))
         val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
-        assertEquals(listOf("Old problem completed", "Current prefix current suffix"), finals.map { it.text })
+        assertEquals(listOf("旧问题完成", "当前前缀当前后缀"), finals.map { it.text })
         assertEquals(listOf(false, true), finals.map { it.isCurrentTurn })
-        assertFalse(observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().any { !it.isFinal && it.text.contains("Old Postfix") })
+        assertFalse(observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().any { !it.isFinal && it.text.contains("旧后缀") })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
     }
 
@@ -486,13 +486,13 @@ class VolcRealtimeClientTest {
         for (identified in listOf(true, false)) for (hasPartial in listOf(true, false)) {
             val id = if (identified) ",\"item_id\":\"restriction\"" else ""
             val frames = mutableListOf("""{"type":"conversation.item.input_audio_transcription.started"$id}""")
-            if (hasPartial) frames += """"type": "conversation.item.input_audio_transcription.delta" "$id" "delta": "Don't agree to any payment.""""
+            if (hasPartial) frames += """{"type":"conversation.item.input_audio_transcription.delta"$id,"delta":"不要同意任何付费项目"}"""
             frames += """{"type":"conversation.item.input_audio_transcription.started","item_id":"authorization"}"""
-            frames += """"type": "conversation.item.input_audio_transcription.completed", "item_id": "authorization", "text": "I'm done, you go""""
+            frames += """{"type":"conversation.item.input_audio_transcription.completed","item_id":"authorization","text":"我说完了，你去打"}"""
             val observed = observeFrames(frames)
             val authorization = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().single { it.isFinal }
             val conversation = com.wangzan101.ultronpro.calls.briefing.VoiceBriefingConversation(
-                CallTaskBrief(goal = "Ask for service price"),
+                CallTaskBrief(goal = "询问服务价格"),
             )
             assertTrue("Unfinished restriction must prevent dialing; identified=$identified partial=$hasPartial",
                 runCatching { conversation.accept(authorization) }.isFailure)
@@ -500,35 +500,35 @@ class VolcRealtimeClientTest {
     }
 
     @Test fun finalizedOrEmptyEarlierTurnDoesNotBlockLaterAuthorization() = runBlocking {
-        for (text in listOf("Don't agree to any payment", "")) {
+        for (text in listOf("不要同意任何付费项目", "")) {
             val observed = observeFrames(listOf(
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"restriction"}""",
                 """{"type":"conversation.item.input_audio_transcription.completed","item_id":"restriction","text":"$text"}""",
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"authorization"}""",
-                """"type": "conversation.item.input_audio_transcription.completed", "item_id": "authorization", "text": "I'm done, you go"""",
+                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"authorization","text":"我说完了，你去打"}""",
             ))
             val authorization = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().last()
             assertFalse(authorization.hasUnresolvedPriorTurn)
-            val conversation = com.wangzan101.ultronpro.calls.briefing.VoiceBriefingConversation(CallTaskBrief(goal = "Ask for service price"))
+            val conversation = com.wangzan101.ultronpro.calls.briefing.VoiceBriefingConversation(CallTaskBrief(goal = "询问服务价格"))
             assertNotNull(conversation.accept(authorization))
         }
     }
 
-    // The previous round of the open one only stops the one that goes right after the settlement, and the whole session is not locked
+    // 未结算的前一轮只拦紧接着结算的那一轮,不锁死整通会话(匿名的、带编号的都一样)
     @Test fun anUnsettledEarlierTurnHoldsBackOnlyTheNextSettledTurn() = runBlocking {
         for (identified in listOf(true, false)) {
             val id = if (identified) ",\"item_id\":\"lost\"" else ""
             val observed = observeFrames(listOf(
                 """{"type":"conversation.item.input_audio_transcription.started"$id}""",
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"a"}""",
-                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"a","text":"First sentence"}""",
+                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"a","text":"第一句"}""",
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"b"}""",
-                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"b","text":"Second sentence"}""",
+                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"b","text":"第二句"}""",
                 """{"type":"conversation.item.input_audio_transcription.started"}""",
-                """{"type":"conversation.item.input_audio_transcription.completed","text":"The third sentence"}""",
+                """{"type":"conversation.item.input_audio_transcription.completed","text":"第三句"}""",
             ))
             val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
-            assertEquals(listOf("First sentence", "Second sentence", "Third sentence"), finals.map { it.text })
+            assertEquals(listOf("第一句", "第二句", "第三句"), finals.map { it.text })
             assertEquals("identified=$identified", listOf(true, false, false), finals.map { it.hasUnresolvedPriorTurn })
         }
     }

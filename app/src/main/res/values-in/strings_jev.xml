@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="jev_title">Decision model</string>
-    <string name="jev_enabled">Use the decision model</string>
-    <string name="jev_privacy">When on, your request and recent conversation are sent to this provider. If it fails, ULTRON-PRO goes back to the existing model.</string>
-    <string name="jev_provider">Provider</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="jev_title">Model keputusan · Jev</string>
+    <string name="jev_enabled">Gunakan model keputusan</string>
+    <string name="jev_privacy">Saat aktif, permintaan dan percakapan terbaru Anda dikirim ke penyedia ini. Jika gagal, ULTRON-PRO kembali ke model yang ada.</string>
+    <string name="jev_provider">Penyedia</string>
     <string name="jev_endpoint">Endpoint</string>
-    <string name="jev_model">Model ID</string>
-    <string name="jev_endpoint_note">Enter the full endpoint URL; HTTPS is required except for local services.</string>
-    <string name="jev_invalid">Enter a valid endpoint and model ID. Enabling or testing also requires an API key.</string>
-    <string name="jev_apply_note">After saving, it applies from new tasks on.</string>
-    <string name="jev_test">Test connection</string>
-    <string name="jev_test_note">Sends only a fixed greeting — not your conversations, screens or memories.</string>
-    <string name="jev_details">The Google preset uses the Gemini Developer API (generativelanguage.googleapis.com) with model gemini-decision-1; up to 1,000 questions, 256K context. The API key is stored encrypted on this phone. Main, vision and light models are still set up separately and aren’t affected here.</string>
-    <string name="jev_test_success">Connection works; the synthetic choice was correct.</string>
-    <string name="jev_test_failed">Test failed. Check the endpoint, model, API key and network.</string>
-    <string name="jev_saved">Saved. New tasks will use these settings.</string>
-    <string name="jev_save_failed">Could not save. Your previous saved settings are unchanged.</string>
-    <string name="jev_google_endpoint_note">Leave the key empty to reuse your Gemini key from Model. $0.10 per 1M input tokens; output is free.</string>
-    <string name="jev_aiplatform_unsupported">Google Cloud AI Platform endpoints (aiplatform.googleapis.com) are not supported. Use the Gemini Developer API (generativelanguage.googleapis.com) with a Gemini API key.</string>
+    <string name="jev_model">ID model</string>
+    <string name="jev_endpoint_note">Masukkan URL endpoint lengkap; HTTPS wajib kecuali untuk layanan lokal.</string>
+    <string name="jev_invalid">Masukkan endpoint dan ID model yang valid. Mengaktifkan atau menguji juga memerlukan kunci API.</string>
+    <string name="jev_apply_note">Setelah disimpan, berlaku mulai tugas baru.</string>
+    <string name="jev_test">Uji koneksi</string>
+    <string name="jev_test_note">Hanya mengirim salam tetap — bukan percakapan, layar, atau memori Anda.</string>
+    <string name="jev_details">Preset Google memakai Gemini Developer API (generativelanguage.googleapis.com) dengan model gemini-decision-1; hingga 1.000 pertanyaan, konteks 256K. API key disimpan terenkripsi di ponsel ini. Model utama, visi, dan ringan tetap diatur terpisah dan tidak terpengaruh di sini.</string>
+    <string name="jev_test_success">Koneksi berfungsi dan pilihan pengujian benar.</string>
+    <string name="jev_test_failed">Pengujian gagal. Periksa endpoint, model, kunci API, dan jaringan.</string>
+    <string name="jev_saved">Tersimpan. Tugas baru akan menggunakan pengaturan ini.</string>
+    <string name="jev_save_failed">Tidak dapat menyimpan. Pengaturan yang sebelumnya disimpan tidak berubah.</string>
+    <string name="jev_google_endpoint_note">Kosongkan key untuk memakai key Gemini dari Model. US$0,10 per 1 jt token input; output gratis.</string>
+    <string name="jev_aiplatform_unsupported">Endpoint Google Cloud AI Platform (aiplatform.googleapis.com) tidak didukung. Gunakan Gemini Developer API (generativelanguage.googleapis.com) dengan kunci Gemini API.</string>
 </resources>

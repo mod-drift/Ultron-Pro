@@ -5,20 +5,20 @@ import com.wangzan101.ultronpro.R
 import com.wangzan101.ultronpro.core.calls.PhoneCallScene
 
 /**
- * Frequently asked questions on all types of outbound calls. When the dialing task has a category (a call template with category is applied), add a line to the call prompt word,
- * ULTRON-PRO Think about how to answer first; tell the truth if you are not sure about the information that the owner did not provide or go back to confirm, do not make up the information. The prompt words are only divided into Chinese and English (the same as [CallPolicy.prompt]),
- * The category name on the interface is a string resource.
+ * 各类外拨电话里对方常问的事。拨号任务带着类别时(套用了带类别的通话模板)在通话提示词里加一行,
+ * ULTRON-PRO 先想好怎么答;机主没给的信息照实说不确定或回头确认,不编。提示词只分中文和英文两份(和 [CallPolicy.prompt] 一样),
+ * 界面上的类别名走字符串资源。
  */
 internal object CallScenes {
     private val zh = mapOf(
-        PhoneCallScene.Restaurant to "How many people are there, what time will they arrive on what day, is it a private room or a lobby, are there any taboos, is a deposit or minimum consumption required?",
-        PhoneCallScene.Salon to "What project to do, who to appoint, what time to arrive, have you been here before?",
-        PhoneCallScene.Hotel to "Booking number or name of the person making the reservation, check-in and check-out dates, room type, whether there are any fees for rescheduling or cancellation",
-        PhoneCallScene.Delivery to "Tracking number, delivery address, recipient and phone number, when will the person be available, and whether it can be placed in a courier locker or post station",
-        PhoneCallScene.Clinic to "What to see, first consultation or follow-up consultation, which day is convenient, should you make an appointment directly?",
-        PhoneCallScene.Cancellation to "Account or registered mobile phone number, reason for cancellation, retention discounts, and refund methods",
-        PhoneCallScene.Repair to "Specific address and room number, what the problem is, when is convenient for visit, visit fee and material fee",
-        PhoneCallScene.CarService to "License plate, model, mileage, what projects to do, what time to arrive at the store, whether you want to pick up the car or have it delivered.",
+        PhoneCallScene.Restaurant to "几位、哪天几点到、包间还是大厅、有没有忌口、是否要定金或最低消费",
+        PhoneCallScene.Salon to "做什么项目、指定哪位、几点到、以前来过没有",
+        PhoneCallScene.Hotel to "订单号或预订人姓名、入住和离店日期、房型、改期或取消是否收费",
+        PhoneCallScene.Delivery to "单号、收件地址、收件人和电话、什么时候有人、能否放快递柜或驿站",
+        PhoneCallScene.Clinic to "看什么、初诊还是复诊、哪天方便、要不要直接约上",
+        PhoneCallScene.Cancellation to "账号或注册手机号、为什么取消、会提出挽留优惠、退款方式",
+        PhoneCallScene.Repair to "具体地址和房号、什么问题、什么时候方便上门、上门费和材料费",
+        PhoneCallScene.CarService to "车牌、车型、里程、做哪些项目、几点到店、要不要取送车",
     )
     private val en = mapOf(
         PhoneCallScene.Restaurant to "party size, date and arrival time, private room or main hall, dietary needs, deposit or minimum spend",
@@ -32,7 +32,7 @@ internal object CallScenes {
     )
 
     fun commonAsksZh(scene: PhoneCallScene): String =
-        "The other party on this type of call often asks: ${zh.getValue(scene)}. Think about how to answer first; do not make up information that is not in the target or background. Tell the truth and tell the truth if you are not sure or go back and confirm."
+        "这类电话对方常会问：${zh.getValue(scene)}。先想好怎么答；目标、背景里没有的信息不要编，照实说不确定或回头确认。"
 
     fun commonAsksEn(scene: PhoneCallScene): String =
         "On this kind of call the other party often asks about: ${en.getValue(scene)}. Have answers ready; never invent details " +

@@ -130,11 +130,11 @@ internal object VolcRealtimeProtocol {
 
     /** Dial key tool; instructions follow the language of the call: use Chinese for Chinese calls, and use English for other languages. */
     fun phoneTools(languageTag: String? = null): JsonArray {
-        val chinese = CallPolicy.isChineseLanguage(languageTag)
+        val chinese = languageTag.isNullOrBlank() || CallPolicy.isChineseLanguage(languageTag)
         return JsonArray(listOf(buildJsonObject {
             put("type", "function")
             put("name", DTMF_FUNCTION)
-            put("description", if (chinese) "Send real phone DTMF keystrokes when the phone voice menu explicitly asks for a keystroke; spoken numbers do not substitute for keystrokes. Just follow this mission and the menu choices you hear, no password or verification code guessing. Wait for tool results and do not claim keystroke success on failure." else "Send real telephone DTMF keypad tones when an automated phone menu explicitly asks for keypad input; speaking digits aloud cannot replace keypad tones. Only choose options matching the current task and heard menu, never guess passwords or verification codes, and wait for the tool result without claiming success on failure.")
+            put("description", if (chinese) "在电话语音菜单明确要求按键时，发送真正的电话DTMF按键；说出数字不能代替按键。仅按本次任务和听到的菜单选择，不猜测密码或验证码。等待工具结果，失败时不得声称按键成功。" else "Send real telephone DTMF keypad tones when an automated phone menu explicitly asks for keypad input; speaking digits aloud cannot replace keypad tones. Only choose options matching the current task and heard menu, never guess passwords or verification codes, and wait for the tool result without claiming success on failure.")
             putJsonObject("parameters") {
                 put("type", "object")
                 putJsonObject("properties") {
@@ -143,7 +143,7 @@ internal object VolcRealtimeProtocol {
                         put("pattern", "^[0-9*#]{1,32}$")
                         put("minLength", 1)
                         put("maxLength", MAX_DTMF_DIGITS)
-                        put("description", if (chinese) "The phone buttons sent in sequence can only contain 0-9, *, #, up to 32." else "Sequential telephone keypad digits to send; only 0-9, *, and # are allowed, up to 32 characters.")
+                        put("description", if (chinese) "按顺序发送的电话按键，只能含0-9、*、#，最多32个。" else "Sequential telephone keypad digits to send; only 0-9, *, and # are allowed, up to 32 characters.")
                     }
                 }
                 put("required", JsonArray(listOf(JsonPrimitive("digits"))))

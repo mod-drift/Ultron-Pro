@@ -26,53 +26,53 @@ class DeskNotifierTest {
 
     @Test fun sinkAppendsTurnAndNotifies() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
-        store.append("p", Turn("Get me a ticket", "Okay", "desk", deskTasks = listOf("c1")))
+        store.append("p", Turn("帮我订票", "好的", "desk", deskTasks = listOf("c1")))
         val notices = mutableListOf<DeskNotice>()
         val notifier = DeskNotifier(store) { notices += it }
 
-        notifier.record("p", DeskReport(DeskEvent.Succeeded("c1", "We have tickets for the 8 in the morning"), "Tickets"))
+        notifier.record("p", DeskReport(DeskEvent.Succeeded("c1", "订好了明早 8 点的票"), "订票"))
 
         val last = store.turns("p").last()
         assertEquals(DeskNotifier.STATUS, last.status)
         assertEquals("", last.userText)
         assertEquals(listOf("c1"), last.deskTasks)
-        // We've done the originals from the background, without a name, without interruption
-        assertEquals("We have tickets for the 8 in the morning", last.outcome)
+        // 办好了写后台给的结果原文,不加任务名、不截断
+        assertEquals("订好了明早 8 点的票", last.outcome)
         val notice = notices.single()
         assertEquals("p", notice.conversationId)
-        assertEquals("Tickets", notice.title)
+        assertEquals("订票", notice.title)
         assertFalse(notice.needsYou)
     }
 
-    // Users are asked to answer, confirm, take over: the task itself is "you need to handle" notifications with buttons; the front desk is not written (no questions at the end of the chat page) and no second post is sent.
+    // 要用户回答、确认、接管的:任务自己发带按钮的「需要你处理」通知;前台兜底不写行(聊天页对话末尾有问题卡),也不发第二条。
     @Test fun needsYouWritesNoRowAndNoSecondNotification() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
         val notifier = DeskNotifier(store) { notices += it }
-        notifier.record("p", DeskReport(DeskEvent.NeedsAnswer("c1", "What time's the car?", null), "Tickets"))
-        notifier.record("p", DeskReport(DeskEvent.NeedsAction("c1", ActionKind.Confirm), "Tickets"))
-        notifier.record("p", DeskReport(DeskEvent.NeedsAction("c1", ActionKind.Takeover), "Tickets"))
+        notifier.record("p", DeskReport(DeskEvent.NeedsAnswer("c1", "要几点的车?", null), "订票"))
+        notifier.record("p", DeskReport(DeskEvent.NeedsAction("c1", ActionKind.Confirm), "订票"))
+        notifier.record("p", DeskReport(DeskEvent.NeedsAction("c1", ActionKind.Takeover), "订票"))
         assertTrue(store.turns("p").isEmpty())
         assertTrue(notices.isEmpty())
     }
 
-    // The prefix is not met: the mission does not send another reminder that this is a "need you to handle" note.
+    // 前置条件不满足:任务不另发提醒,前台这一条就是「需要你处理」。
     @Test fun prerequisiteStillNotifiesAsNeedsYou() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
-        DeskNotifier(store) { notices += it }.record("p", DeskReport(DeskEvent.NeedsAction("c1", ActionKind.Prerequisite), "Tickets"))
+        DeskNotifier(store) { notices += it }.record("p", DeskReport(DeskEvent.NeedsAction("c1", ActionKind.Prerequisite), "订票"))
         assertTrue(notices.single().needsYou)
     }
 
-    // In each case, there was a non-empty sentence (including queued positions).
+    // 每种事件都有一句非空的话(包括排队位置)。
     @Test fun everyEventHasCopy() {
         val events = listOf(
-            DeskEvent.Started("c"), DeskEvent.Queued("c", 2), DeskEvent.Progress("c", "Synchronising folder failed: %s: %s"),
-            DeskEvent.NeedsAnswer("c", "When?", listOf("Today", "Tomorrow")),
+            DeskEvent.Started("c"), DeskEvent.Queued("c", 2), DeskEvent.Progress("c", "打开日历"),
+            DeskEvent.NeedsAnswer("c", "哪天?", listOf("今天", "明天")),
             DeskEvent.NeedsAction("c", ActionKind.Confirm),
             DeskEvent.NeedsAction("c", ActionKind.Takeover),
             DeskEvent.NeedsAction("c", ActionKind.Prerequisite),
-            DeskEvent.Succeeded("c", "Okay"), DeskEvent.Failed("c", "No net"), DeskEvent.Cancelled("c"),
+            DeskEvent.Succeeded("c", "好了"), DeskEvent.Failed("c", "没网"), DeskEvent.Cancelled("c"),
         )
         val lines = events.map(DeskNotifier::line)
         lines.forEach { assertTrue(it.isNotBlank()) }
@@ -80,100 +80,100 @@ class DeskNotifierTest {
         assertEquals(events.size, lines.toSet().size)
     }
 
-    // In-situ pages: queue, start, progress without writing or notice (the progress bar on a chat page looks at the real-time status of the task).
+    // 页面不在时:排队、开始、进度都不写行也不发通知(聊天页的进度条看任务的实时状态)。
     @Test fun queueStartAndProgressWriteNothing() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
         val notifier = DeskNotifier(store) { notices += it }
-        notifier.record("p", DeskReport(DeskEvent.Queued("c1", 1), "Check the weather"))
-        notifier.record("p", DeskReport(DeskEvent.Started("c1"), "Check the weather"))
-        notifier.record("p", DeskReport(DeskEvent.Progress("c1", "Open the weather"), "Check the weather"))
+        notifier.record("p", DeskReport(DeskEvent.Queued("c1", 1), "查天气"))
+        notifier.record("p", DeskReport(DeskEvent.Started("c1"), "查天气"))
+        notifier.record("p", DeskReport(DeskEvent.Progress("c1", "打开天气"), "查天气"))
         assertTrue(store.turns("p").isEmpty())
         assertTrue(notices.isEmpty())
     }
 
-    // One thing is to end with the last line of the conversation: it's done in the original, it's not done in the sentence "this:..."
+    // 一件事从开始到收尾,会话里只留收尾那一行:办好了是原文,没办成是「这件:…」一句。
     @Test fun onlyTheEndingIsWritten() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notifier = DeskNotifier(store) { }
-        notifier.record("p", DeskReport(DeskEvent.Started("c1"), "Tickets"))
-        notifier.record("p", DeskReport(DeskEvent.NeedsAnswer("c1", "What time's the car?", null), "Tickets"))
-        notifier.record("p", DeskReport(DeskEvent.Progress("c1", "Filling in the car"), "Tickets"))
-        notifier.record("p", DeskReport(DeskEvent.Succeeded("c1", "It's set"), "Tickets"))
-        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "No net"), "Exchange rate checks"))
+        notifier.record("p", DeskReport(DeskEvent.Started("c1"), "订票"))
+        notifier.record("p", DeskReport(DeskEvent.NeedsAnswer("c1", "要几点的车?", null), "订票"))
+        notifier.record("p", DeskReport(DeskEvent.Progress("c1", "填乘车人"), "订票"))
+        notifier.record("p", DeskReport(DeskEvent.Succeeded("c1", "订好了"), "订票"))
+        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "没网"), "查汇率"))
         val rows = store.turns("p").map { it.outcome }
         assertEquals(2, rows.size)
-        assertEquals("It's set", rows[0])
-        assertTrue(rows[1], rows[1].contains("Exchange rate checks") && rows[1].contains("No net"))
+        assertEquals("订好了", rows[0])
+        assertTrue(rows[1], rows[1].contains("查汇率") && rows[1].contains("没网"))
     }
 
-    // The one that stopped while the page was not in place also brought the message back to the session (sic, no notice); the one that did not work followed the completed progress
+    // 页面不在时,停下的那件也把交代带回会话(原文、不发通知);没办成的那一句后面接上已做完的进度
     @Test fun closingNotesAreWrittenBack() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
         val notifier = DeskNotifier(store) { notices += it }
-        notifier.record("p", DeskReport(DeskEvent.Cancelled("c1", "We got a 3 home. We haven't even got a price"), "- The price"))
-        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "No net", "Login"), "Tickets"))
+        notifier.record("p", DeskReport(DeskEvent.Cancelled("c1", "搜到了 3 家,还没比价"), "比价"))
+        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "没网", "已经登录"), "订票"))
         val rows = store.turns("p").map { it.outcome }
-        assertEquals("We got a 3 home. We haven't even got a price", rows[0])
-        assertTrue(rows[1], rows[1].contains("No net") && rows[1].endsWith("\n is already in the login"))
-        assertEquals(listOf("Tickets"), notices.map { it.title })
+        assertEquals("搜到了 3 家,还没比价", rows[0])
+        assertTrue(rows[1], rows[1].contains("没网") && rows[1].endsWith("\n已经登录"))
+        assertEquals(listOf("订票"), notices.map { it.title })
     }
 
-    // The text of the notification is pure text: the Markdown sign in the task answer appears in the notification as it is; the line of return is kept (chat page will be rendered).
+    // 通知正文是纯文字:任务回答里的 Markdown 记号不原样出现在通知里;写回会话的那行照旧保留(聊天页会渲染)。
     @Test fun notificationTextHasNoMarkdown() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
         DeskNotifier(store) { notices += it }
-            .record("p", DeskReport(DeskEvent.Succeeded("c1", "Andre's version number is... **14**,See `About the phone.`"), "View Andrey version numbers"))
+            .record("p", DeskReport(DeskEvent.Succeeded("c1", "安卓版本号是 **14**,见 `关于手机`"), "查看安卓版本号"))
         val text = notices.single().text
-        assertTrue(text, text.contains("Andre's version is 14. See, about the phone"))
+        assertTrue(text, text.contains("安卓版本号是 14,见 关于手机"))
         assertFalse(text, text.contains("*") || text.contains("`"))
         assertTrue(store.turns("p").last().outcome.contains("**14**"))
     }
 
-    // The report line that you return with the page is also accompanied by the latest round of documents (document cards) exported from the mission; it is done and not done, only by the mission itself.
+    // 页面不在时写回的汇报行也带上这件任务最近一轮导出的文件(文件卡片);办好了、没办成都带,只取这件任务自己的。
     @Test fun reportRowCarriesTheTasksLatestFiles() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
-        store.append("p", Turn("Exporting bills and invoices", "Okay", "desk", deskTasks = listOf("c1", "c2")),
-            listOf(SharedFile("p.txt", 3, "Download/ULTRON-PRO/p.txt", "content://p")))
-        store.append("c1", Turn("Exporting bills", "Let's export it", "succeeded"), listOf(SharedFile("a.xlsx", 1, "Download/ULTRON-PRO/a.xlsx", "content://x")))
-        store.append("c2", Turn("Exporting invoice", "No net", "failed"), listOf(SharedFile("b.pdf", 2, "Download/ULTRON-PRO/b.pdf", "content://y")))
+        store.append("p", Turn("导出账单和发票", "好的", "desk", deskTasks = listOf("c1", "c2")),
+            listOf(SharedFile("p.txt", 3, "Download/Mika/p.txt", "content://p")))
+        store.append("c1", Turn("导出账单", "导出好了", "succeeded"), listOf(SharedFile("a.xlsx", 1, "Download/Mika/a.xlsx", "content://x")))
+        store.append("c2", Turn("导出发票", "没网", "failed"), listOf(SharedFile("b.pdf", 2, "Download/Mika/b.pdf", "content://y")))
         val notifier = DeskNotifier(store) { }
 
-        notifier.record("p", DeskReport(DeskEvent.Succeeded("c1", "Let's export it"), "Exporting bills"))
+        notifier.record("p", DeskReport(DeskEvent.Succeeded("c1", "导出好了"), "导出账单"))
         assertEquals(listOf("a.xlsx"), store.records("p").last().second.map { it.name })
         assertEquals(store.records("c1").last().second, store.records("p").last().second)
 
-        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "No net"), "Exporting invoice"))
+        notifier.record("p", DeskReport(DeskEvent.Failed("c2", "没网"), "导出发票"))
         assertEquals(store.records("c2").last().second, store.records("p").last().second)
     }
 
-    // When no files were exported in the latest round of the task, the report line does not contain files: exports in earlier rounds are not counted.
+    // 任务最近一轮没有导出文件时汇报行不带文件:更早一轮导出的不算。
     @Test fun reportRowHasNoFilesWhenTheLatestTurnExportedNone() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
-        store.append("c1", Turn("Exporting bills", "Let's export it", "succeeded"), listOf(SharedFile("a.xlsx", 1, "Download/ULTRON-PRO/a.xlsx", "content://x")))
-        store.append("c1", Turn("How many bills are there?", "12 pen", "succeeded"))
-        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "12 pen"), "Count the bills"))
+        store.append("c1", Turn("导出账单", "导出好了", "succeeded"), listOf(SharedFile("a.xlsx", 1, "Download/Mika/a.xlsx", "content://x")))
+        store.append("c1", Turn("账单一共几笔?", "12 笔", "succeeded"))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "12 笔"), "数账单"))
         val (turn, files) = store.records("p").last()
-        assertEquals("12 pen", turn.outcome)
+        assertEquals("12 笔", turn.outcome)
         assertTrue(files.toString(), files.isEmpty())
     }
 
-    // The report line that you wrote back in the absence of the page also brings the small applications that were recently stored in the task, and several applications that you wrote in
+    // 页面不在时写回的汇报行也带上这件任务最近一轮存的小应用、写进小应用的几批(小应用卡片和「已记进…」那一行)
     @Test fun reportRowCarriesTheTasksMiniApps() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
-        val marks = listOf(MiniAppMark("ledger-3f9a", "Account books"), MiniAppMark("ledger-3f9a", "Account books", 3L))
-        store.append("c1", Turn("Help me make a little application for my books", "It's done", "succeeded", miniapps = marks))
-        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "It's done"), "A small account application"))
+        val marks = listOf(MiniAppMark("ledger-3f9a", "账本"), MiniAppMark("ledger-3f9a", "账本", 3L))
+        store.append("c1", Turn("帮我做个记账的小应用", "做好了", "succeeded", miniapps = marks))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "做记账小应用"))
         assertEquals(marks, store.turns("p").last().miniapps)
     }
 
     @Test fun reportKeepsWorkspaceAudioForExternalRead() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
-        val audio = GeneratedAudio("/workspace/out/audio/line.wav", 1200, "Hello", 42)
-        store.append("c1", Turn("Generate Voice", "It's done", "succeeded", audios = listOf(audio)))
-        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "It's done"), "Generate Voice"))
+        val audio = GeneratedAudio("/workspace/out/audio/line.wav", 1200, "你好", 42)
+        store.append("c1", Turn("生成语音", "做好了", "succeeded", audios = listOf(audio)))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "生成语音"))
         val records = store.records("p")
         assertEquals(listOf(audio), records.single().first.audios)
         val file = ExternalDeskEntry.Located.items("p", records).single()
@@ -184,34 +184,34 @@ class DeskNotifierTest {
         assertEquals(listOf("c1"), file.workspaces)
     }
 
-    // The images and videos generated by the cycle of the reporting line with this task (photograms, video cards) were recorded in the reporting cycle: the mission was followed, new maps were generated and the old report was unchanged
+    // 汇报行带上这件任务这一轮生成的图和视频(照片格子、视频卡片),记在汇报那一轮里:任务之后被续聊、生成了新图,旧汇报也不变
     @Test fun reportRowCarriesTheTasksPhotosAndVideos() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val photos = listOf(GeneratedPhoto("/workspace/out/image/poster.png", 1024, 1536))
         val videos = listOf(GeneratedVideo("/workspace/out/video/clip.mp4", 5000))
-        store.append("c1", Turn("Draw a poster and make a video", "It's done", "succeeded", photos = photos, videos = videos))
-        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "It's done"), "Poster"))
-        store.append("c1", Turn("One more", "Another one", "succeeded", photos = listOf(GeneratedPhoto("/workspace/out/image/new.png"))))
+        store.append("c1", Turn("画张海报再做段视频", "做好了", "succeeded", photos = photos, videos = videos))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "做海报"))
+        store.append("c1", Turn("再画一张", "又画了一张", "succeeded", photos = listOf(GeneratedPhoto("/workspace/out/image/new.png"))))
         val report = store.turns("p").last()
         assertEquals(photos, report.photos)
         assertEquals(videos, report.videos)
     }
 
-    // (a) The image and video of the AI reading report line on the computer: the working area of the mission only (the old image of the same name may be in the main session, and the chat page is only read by the task area);
-    // It's just that the single round is not a reporting line, and the picture is generated by this dialogue, and it's still two parts of this dialogue and mandate
+    // 电脑上的 AI 读汇报行里的图和视频:和音频一样只查任务子会话的工作区(主会话里可能有同名的旧图,聊天页也只按任务工作区读);
+    // 只是派了单的普通一轮不是汇报行,图是本对话生成的,仍是本对话加任务两处
     @Test fun reportKeepsWorkspacePhotosAndVideosForExternalRead() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val photo = GeneratedPhoto("/workspace/out/image/sunset.png", 1024, 1024)
         val video = GeneratedVideo("/workspace/out/video/sunset.mp4", 5000)
-        store.append("c1", Turn("Draw a sunset", "It's done", "succeeded", photos = listOf(photo), videos = listOf(video)))
-        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "It's done"), "Draw Sunset"))
+        store.append("c1", Turn("画一张日落", "做好了", "succeeded", photos = listOf(photo), videos = listOf(video)))
+        DeskNotifier(store) { }.record("p", DeskReport(DeskEvent.Succeeded("c1", "做好了"), "画日落"))
         val report = ExternalDeskEntry.Located.items("p", store.records("p"))
         assertEquals(listOf("image", "video"), report.map { it.item.kind })
         assertEquals(listOf(photo.path, video.path), report.map { it.path })
         assertEquals(listOf(listOf("c1"), listOf("c1")), report.map { it.workspaces })
 
         val plain = ExternalDeskEntry.Located.items(
-            "p", listOf(Turn("draw a sunset", "drawn", DeskTurn.STATUS, deskTasks = listOf("c1"), photos = listOf(photo)) to emptyList<SharedFile>()),
+            "p", listOf(Turn("画一张日落", "画好了", DeskTurn.STATUS, deskTasks = listOf("c1"), photos = listOf(photo)) to emptyList<SharedFile>()),
         )
         assertEquals(listOf("p", "c1"), plain.single().workspaces)
     }

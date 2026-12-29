@@ -17,11 +17,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 
-/** The task is in line for the start of the line, but not for the start: all the places are in line, not the time has passed, and not the "continue" (no point has been started). */
+/** 排在开始队列里、还没开始的任务:各处都写排队中,不写已暂停,也不给「继续」(点了也开始不了)。 */
 class QueuedStateTest {
     @get:Rule val texts = ChineseTexts()
 
-    private val why = "Line up: 1 missions ahead"
+    private val why = "排队中:前面还有 1 个任务"
     private val queued = TaskState.Held(GateReason.queued(why))
 
     @Test fun queuedIsNotResumable() {
@@ -30,24 +30,24 @@ class QueuedStateTest {
     }
 
     @Test fun chatCardShowsQueuedNotPaused() {
-        val ex = ChatViewModel.reduce(Exchange("Room reservations", emptyList(), ExchangeStatus.Working, live = true), queued)
+        val ex = ChatViewModel.reduce(Exchange("订会议室", emptyList(), ExchangeStatus.Working, live = true), queued)
         assertEquals(ExchangeStatus.Queued(why), ex.status)
-        assertEquals("Line up" to ChatCopy.Tone.Accent, ChatCopy.subtitle(ex, null))
+        assertEquals("排队中" to ChatCopy.Tone.Accent, ChatCopy.subtitle(ex, null))
     }
 
-    // If you cannot click Continue (for example, waiting for you to make a selection on the screen), you will not be allowed to continue in the conversation.
+    // 不能点继续的等待(比如等你在屏幕上选一下)在对话里也不给继续
     @Test fun chatCardOffersContinueOnlyWhenResumable() {
         val ex = Exchange("x", emptyList(), ExchangeStatus.Working, live = true)
-        assertEquals(ExchangeStatus.Paused("Moved it", true), ChatViewModel.reduce(ex, TaskState.Held(TaskGate.paused("Moved it"))).status)
-        assertEquals(ExchangeStatus.Paused("Choose", false), ChatViewModel.reduce(ex, TaskState.Held(TaskGate.userStep("Choose"))).status)
+        assertEquals(ExchangeStatus.Paused("挪走了", true), ChatViewModel.reduce(ex, TaskState.Held(TaskGate.paused("挪走了"))).status)
+        assertEquals(ExchangeStatus.Paused("选一下", false), ChatViewModel.reduce(ex, TaskState.Held(TaskGate.userStep("选一下"))).status)
     }
 
     @Test fun notificationSaysQueued() {
-        assertEquals("Line up" to why, TaskService.describe(queued))
-        assertEquals("Paused" to "Moved it", TaskService.describe(TaskState.Held(TaskGate.paused("Moved it"))))
+        assertEquals("排队中" to why, TaskService.describe(queued))
+        assertEquals("已暂停" to "挪走了", TaskService.describe(TaskState.Held(TaskGate.paused("挪走了"))))
     }
 
     @Test fun capsuleCardHasNoContinue() {
-        assertEquals(CardContent.Held(why, false), CapsuleCards.content(CardRun(CapsuleRun("a", "c-a", queued, goal = "Room reservations"), CapsuleKind.Held, "")))
+        assertEquals(CardContent.Held(why, false), CapsuleCards.content(CardRun(CapsuleRun("a", "c-a", queued, goal = "订会议室"), CapsuleKind.Held, "")))
     }
 }

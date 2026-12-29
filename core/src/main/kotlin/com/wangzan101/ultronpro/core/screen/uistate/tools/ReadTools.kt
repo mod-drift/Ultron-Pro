@@ -28,7 +28,7 @@ import com.wangzan101.ultronpro.core.screen.uistate.session
 /** Read this screen: element table (observe to supplement screenshots according to configuration), individual screenshots. */
 internal class Observe(f: ScreenFamily) : ScreenTool(f, "observe") {
     override val verb = Verb.Observe
-    override val label = "Look at the screen"
+    override val label = "看屏幕"
     override val risk = Risk.Read
     override val def by lazy { ToolDef(name, describe()) }
 
@@ -40,7 +40,7 @@ internal class Observe(f: ScreenFamily) : ScreenTool(f, "observe") {
 
 internal class ListElements(f: ScreenFamily) : ScreenTool(f, "list_elements") {
     override val verb = Verb.ListElements
-    override val label = "Read interface elements"
+    override val label = "读取界面元素"
     override val risk = Risk.Read
     override val def by lazy { ToolDef(name, describe()) }
 
@@ -50,7 +50,7 @@ internal class ListElements(f: ScreenFamily) : ScreenTool(f, "list_elements") {
 /** Seeing models receive the image; any task with a workspace can save it for delivery to the user. */
 internal class Screenshot(f: ScreenFamily) : ScreenTool(f, "screenshot") {
     override val verb = Verb.Screenshot
-    override val label = "Screenshot"
+    override val label = "截图"
     override val risk = Risk.Read
     override val def by lazy { ToolDef(name, describe(), mapOf(
         "savePath" to str("Optional new PNG path under /workspace. Save the screenshot there, then use share_file to give it to the user."))) }

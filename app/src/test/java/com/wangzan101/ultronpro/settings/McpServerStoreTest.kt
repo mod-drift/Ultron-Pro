@@ -62,7 +62,7 @@ class McpServerStoreTest {
             assertTrue(s.oauthPage(false).contains("Sign-in failed. Return to ULTRON-PRO and try again."))
             assertFalse(Regex("[\\u4e00-\\u9fff]").containsMatchIn(s.oauthPage(true) + s.oauthPage(false)))
             UiText.source = ResFileTexts.chinese
-            assertTrue(s.oauthPage(true).contains("Login successful"))
+            assertTrue(s.oauthPage(true).contains("登录成功"))
         } finally {
             UiText.source = prev
         }

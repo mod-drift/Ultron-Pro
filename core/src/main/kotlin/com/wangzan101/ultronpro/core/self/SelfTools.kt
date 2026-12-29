@@ -43,7 +43,7 @@ private fun operate(ctx: ToolContext): SelfPort =
 /** Read-only: own state. */
 internal object UltronProStatus : SelfTool {
     override val verb = Verb.SelfStatus
-    override val label = "Check your own status"
+    override val label = "查看自身状态"
     override val risk = Risk.Read
     /** read-only, no touching screen; Takes the read-only call route without going through the write operation entry. */
     override val offScreen = false
@@ -59,7 +59,7 @@ internal object UltronProStatus : SelfTool {
 /** Open a page of ULTRON-PRO itself; Only modify the page in front of the user, without changing any settings. */
 internal object UltronProOpenScreen : SelfTool {
     override val verb = Verb.SelfOpenScreen
-    override val label = "Open the ULTRON-PRO page"
+    override val label = "打开 ULTRON-PRO 的页面"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_open_screen",
@@ -84,7 +84,7 @@ internal object UltronProOpenScreen : SelfTool {
 /** Open files in the workspace using the in-app viewer. */
 internal object UltronProOpenFile : SelfTool {
     override val verb = Verb.SelfOpenFile
-    override val label = "Open the file"
+    override val label = "打开文件"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_open_file",
@@ -111,7 +111,7 @@ internal object UltronProOpenFile : SelfTool {
 /** Send a notification to the user; Up to 3 items per task. */
 internal object UltronProNotify : SelfTool {
     override val verb = Verb.SelfNotify
-    override val label = "Notice issued"
+    override val label = "发通知"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_notify",
@@ -144,7 +144,7 @@ internal object UltronProNotify : SelfTool {
 /** Writing clipboards; but did not read it. */
 internal object UltronProCopy : SelfTool {
     override val verb = Verb.SelfCopy
-    override val label = "Copy text"
+    override val label = "复制文字"
     override val risk = Risk.Write
     override val def = ToolDef(
         "ultronpro_copy",
@@ -165,7 +165,7 @@ internal object UltronProCopy : SelfTool {
 /** Open a page in a browser visible to the user; The user nodded at the moment before opening. */
 internal object UltronProOpenInBrowser : SelfTool {
     override val verb = Verb.SelfOpenBrowser
-    override val label = "Open it in your browser"
+    override val label = "在浏览器里打开"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -199,7 +199,7 @@ internal object UltronProOpenInBrowser : SelfTool {
 /** Search and open the results page using the browser's default search engine. */
 internal object UltronProSearchInBrowser : SelfTool {
     override val verb = Verb.SelfSearch
-    override val label = "Search in the browser"
+    override val label = "在浏览器里搜索"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -232,7 +232,7 @@ internal object UltronProSearchInBrowser : SelfTool {
 /** Site registration form: which have logged in, and which have recently been blocked by CAPTCHA/risk control. Read-only. */
 internal object UltronProSites : SelfTool {
     override val verb = Verb.SelfSites
-    override val label = "View website logins"
+    override val label = "查看网站登录"
     override val risk = Risk.Read
     /** Take the read-only call route without touching the screen. */
     override val offScreen = false
@@ -260,7 +260,7 @@ internal object UltronProSites : SelfTool {
 /** The current page in the user's browser; Read-only. */
 internal object UltronProUserPage : SelfTool {
     override val verb = Verb.SelfUserPage
-    override val label = "View the webpage you are viewing"
+    override val label = "查看正在看的网页"
     override val risk = Risk.Read
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
@@ -284,7 +284,7 @@ internal object UltronProUserPage : SelfTool {
 /** Open the "Log in to ULTRON-PRO" page and let users log in themselves. */
 internal object UltronProLoginSite : SelfTool {
     override val verb = Verb.SelfLogin
-    override val label = "Please log in to the website"
+    override val label = "请你登录网站"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -312,7 +312,7 @@ internal object UltronProLoginSite : SelfTool {
 /** When the user says login is complete, check once and note the login status. */
 internal object UltronProConfirmLogin : SelfTool {
     override val verb = Verb.SelfConfirmLogin
-    override val label = "Check login"
+    override val label = "核对登录"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("ultronpro_confirm_login", Prompts.tool("ultronpro_confirm_login"))
@@ -326,7 +326,7 @@ internal object UltronProConfirmLogin : SelfTool {
 /** Common websites: list / add / remove; Changes are reversible; do not agree to them at the same time. */
 internal object UltronProFavorites : SelfTool {
     override val verb = Verb.SelfFavorites
-    override val label = "Common websites"
+    override val label = "常用网站"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef(

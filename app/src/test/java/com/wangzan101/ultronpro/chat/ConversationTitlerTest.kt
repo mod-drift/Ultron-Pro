@@ -21,7 +21,7 @@ import org.junit.rules.TemporaryFolder
 class ConversationTitlerTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** Model for replying to fixed text; an error is thrown when [fail] is used, and never returns when [hang] is used. */
+    /** 回复固定文字的模型;[fail] 时抛错,[hang] 时一直不回。 */
     private class Titler(private val reply: String = "", private val fail: Boolean = false, private val hang: Boolean = false) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 8_000, reasoning = false)
         val requests = mutableListOf<List<Message>>()
@@ -41,77 +41,77 @@ class ConversationTitlerTest {
     @Test fun titlesTheFirstMessageOnce() = runBlocking {
         val s = store()
         val id = s.newConversation()
-        val m = Titler("Near the river")
-        ConversationTitler.ensure(s, id, "Show me the highest score of the river's food around here", models = { listOf(m) })
-        assertEquals("Near the river", s.title(id))
-        // And then again, no more requests
-        val again = Titler("- What other name?")
-        ConversationTitler.ensure(s, id, "Second sentence", models = { listOf(again) })
-        assertEquals("Near the river", s.title(id))
+        val m = Titler("附近的川菜")
+        ConversationTitler.ensure(s, id, "帮我看看附近评分最高的川菜", models = { listOf(m) })
+        assertEquals("附近的川菜", s.title(id))
+        // 再来一次(模型换了说法)也不改、不再请求
+        val again = Titler("别的名字")
+        ConversationTitler.ensure(s, id, "第二句话", models = { listOf(again) })
+        assertEquals("附近的川菜", s.title(id))
         assertTrue(again.requests.isEmpty())
     }
 
     @Test fun promptCarriesOnlyTheFirstMessage() = runBlocking {
-        val m = Titler("- I'll get you a high-speed ticket")
-        ConversationTitler.generate(listOf(m), "We'll book the high-level tickets for tomorrow")
-        assertEquals("<message>\nWe'll book the high-level tickets for tomorrow.\n</message>", text(m))
+        val m = Titler("订高铁票")
+        ConversationTitler.generate(listOf(m), "订明天的高铁票")
+        assertEquals("<message>\n订明天的高铁票\n</message>", text(m))
     }
 
-    /** The first sentence asked on the browser page: The page description is not given to the model that creates the title, only what the user says. */
+    /** 在浏览器页上问的第一句:页面说明不交给起标题的模型,只给用户说的话。 */
     @Test fun pageContextIsNotPartOfTheTitleInput() = runBlocking {
-        val m = Titler("Headphones")
+        val m = Titler("挑耳机")
         val first = com.wangzan101.ultronpro.core.agent.AttachedPage.compose(
-            com.wangzan101.ultronpro.core.agent.AttachedPage.Page("https://shop.example.com/s", "Search Results"), "Pick the best one to judge")
-        assertEquals("Headphones", ConversationTitler.generate(listOf(m), first))
-        assertTrue(text(m).contains("Pick the best one to judge"))
+            com.wangzan101.ultronpro.core.agent.AttachedPage.Page("https://shop.example.com/s", "搜索结果"), "挑一个评价最好的")
+        assertEquals("挑耳机", ConversationTitler.generate(listOf(m), first))
+        assertTrue(text(m).contains("挑一个评价最好的"))
         assertFalse(text(m).contains("shop.example.com"))
     }
 
     @Test fun notRegeneratedOnceTheConversationHasTurns() = runBlocking {
         val s = store()
         val id = s.newConversation()
-        s.append(id, Turn("Check the weather", "Clear", "succeeded"))
-        val m = Titler("Weather")
-        ConversationTitler.ensure(s, id, "Check the weather", models = { listOf(m) })
+        s.append(id, Turn("查天气", "晴", "succeeded"))
+        val m = Titler("天气")
+        ConversationTitler.ensure(s, id, "查天气", models = { listOf(m) })
         assertNull(s.title(id))
         assertTrue(m.requests.isEmpty())
-        // The old conversation has no title. It's still the first sentence in the list
-        assertEquals("Check the weather", s.list().single().title)
+        // 老对话没有标题,列表里仍是第一句话
+        assertEquals("查天气", s.list().single().title)
     }
 
     @Test fun failureLeavesNoTitle() = runBlocking {
         val s = store()
         val id = s.newConversation()
-        ConversationTitler.ensure(s, id, "Check the weather", models = { listOf(Titler(fail = true)) })
+        ConversationTitler.ensure(s, id, "查天气", models = { listOf(Titler(fail = true)) })
         assertNull(s.title(id))
-        s.append(id, Turn("Check the weather", "Clear", "succeeded"))
-        assertEquals("Check the weather", s.list().single().title)
+        s.append(id, Turn("查天气", "晴", "succeeded"))
+        assertEquals("查天气", s.list().single().title)
     }
 
     @Test fun fallsBackToTheNextModelAndTimesOut() = runBlocking {
-        assertEquals("Weather", ConversationTitler.generate(listOf(Titler(fail = true), Titler("Weather")), "Check the weather"))
-        assertNull(ConversationTitler.generate(listOf(Titler(hang = true)), "Check the weather", timeoutMs = 50))
-        assertNull(ConversationTitler.generate(emptyList(), "Check the weather"))
+        assertEquals("天气", ConversationTitler.generate(listOf(Titler(fail = true), Titler("天气")), "查天气"))
+        assertNull(ConversationTitler.generate(listOf(Titler(hang = true)), "查天气", timeoutMs = 50))
+        assertNull(ConversationTitler.generate(emptyList(), "查天气"))
     }
 
     @Test fun screenOnlyMessageIsNotTitled() = runBlocking {
-        val m = Titler("Screen")
+        val m = Titler("屏幕")
         val line = com.wangzan101.ultronpro.core.screen.user.UserScreenMessage.line("abc")
         assertNull(ConversationTitler.generate(listOf(m), line))
         assertTrue(m.requests.isEmpty())
-        // Only the text is given to the model
-        ConversationTitler.generate(listOf(m), line + "What's this?")
-        assertEquals("<message>\nWhat is this?\n</message>", text(m))
+        // 带附言时只把附言给模型
+        ConversationTitler.generate(listOf(m), line + "\n这是什么")
+        assertEquals("<message>\n这是什么\n</message>", text(m))
     }
 
     @Test fun cleansTheReply() {
-        assertEquals("Near the river", ConversationTitler.clean("\"At the edge of the river.\""))
-        assertEquals("Near the river", ConversationTitler.clean("Title: Near-clan canyon."))
-        assertEquals("Book train", ConversationTitler.clean("\"Book train\"\nOverburdened explanation"))
-        // The response is not a title (in reply, explanation or rejection): no, no, no
-        assertNull(ConversationTitler.clean("One".repeat(40)))
-        assertNull(ConversationTitler.clean("I'm sorry, I can't just turn on your device, but I can tell you how to look at it"))
-        assertEquals("One".repeat(16), ConversationTitler.clean("One".repeat(16)))
+        assertEquals("附近的川菜", ConversationTitler.clean("「附近的川菜」"))
+        assertEquals("附近的川菜", ConversationTitler.clean("标题：附近的川菜。"))
+        assertEquals("Book train", ConversationTitler.clean("\"Book train\"\n多余的解释"))
+        // 超长的回复不是标题(在回答、解释或拒绝这句话):不收,不截一段凑数
+        assertNull(ConversationTitler.clean("一".repeat(40)))
+        assertNull(ConversationTitler.clean("抱歉，我无法直接打开您设备上的设置，但可以告诉你怎么看"))
+        assertEquals("一".repeat(16), ConversationTitler.clean("一".repeat(16)))
         assertNull(ConversationTitler.clean("  \n "))
         assertNull(ConversationTitler.clean("「」"))
     }
@@ -134,48 +134,48 @@ class ConversationTitlerTest {
             val capturedSystemPrompt = m.system!!
             assertTrue(capturedSystemPrompt.contains("Always mirror the language of the user's prompt"))
             assertFalse(capturedSystemPrompt.contains("final replies in English."))
-            assertFalse(capturedSystemPrompt.contains("# Language set"))
+            assertFalse(capturedSystemPrompt.contains("## 语言设定"))
         }
     }
 
     @Test fun cjkAndAlphabeticTitlesUseDifferentLimits() = runBlocking {
-        assertEquals("Boundaries".repeat(16), ConversationTitler.generate(listOf(Titler("Boundaries".repeat(16))), "name this", language = "en"))
-        assertNull(ConversationTitler.generate(listOf(Titler("Boundaries".repeat(17))), "name this", language = "en"))
+        assertEquals("界".repeat(16), ConversationTitler.generate(listOf(Titler("界".repeat(16))), "name this", language = "en"))
+        assertNull(ConversationTitler.generate(listOf(Titler("界".repeat(17))), "name this", language = "en"))
         assertEquals("a".repeat(40), ConversationTitler.generate(listOf(Titler("a".repeat(40))), "name this", language = "en"))
         assertNull(ConversationTitler.generate(listOf(Titler("a".repeat(41))), "name this", language = "en"))
     }
 
     @Test fun mixedScriptTitleUsesDeterministicLimit() = runBlocking {
-        for (cjk in listOf("Boundaries", "Yeah?", "\uD840\uDC00")) {
-            // With Chinese and Japanese, press 16: Overtaken
+        for (cjk in listOf("界", "豈", "\uD840\uDC00")) {
+            // 含中日韩文字就按 16 算:超了不收
             assertNull(cjk, ConversationTitler.generate(listOf(Titler("a".repeat(20) + cjk)), "name this", language = "en"))
             assertEquals(cjk, "a".repeat(10) + cjk, ConversationTitler.generate(listOf(Titler("a".repeat(10) + cjk)), "name this", language = "en"))
         }
     }
 
-    /** When the lightweight model answers this sentence (not like the title), start with the next model; if it doesn’t look like the answer, don’t remember it, and use the first sentence for the interface. */
+    /** 轻量模型回答了这句话(不像标题)时换下一个模型起;都不像就不记,界面用第一句话。 */
     @Test fun aReplyInsteadOfATitleFallsToTheNextModel() = runBlocking {
-        val answering = Titler("Sorry, I can't just open your device settings, but you can check the batteries in the settings")
-        assertEquals("View battery status", ConversationTitler.generate(listOf(answering, Titler("View battery status")), "Open settings to see batteries"))
-        assertNull(ConversationTitler.generate(listOf(answering), "Open settings to see batteries"))
+        val answering = Titler("抱歉，我无法直接打开您设备上的设置，不过你可以在设置里查看电池")
+        assertEquals("查看电池状态", ConversationTitler.generate(listOf(answering, Titler("查看电池状态")), "打开设置看看电池"))
+        assertNull(ConversationTitler.generate(listOf(answering), "打开设置看看电池"))
     }
 
-    /** The old version of the manual title also has no source tag, and it must still be retained when the length is exactly equal to the upper limit of the model. */
+    /** 旧版手动标题也没有来源标记，长度刚好等于模型上限时仍要保留。 */
     @Test fun legacyAndRenamedTitlesAtTheLimitSurviveReopening() {
         val dir = tmp.newFolder("titles")
         val s = ConversationStore(dir)
         val legacy = s.newConversation()
         val renamed = s.newConversation()
-        java.io.File(dir, "$legacy.title").writeText("Item".repeat(8))
-        assertTrue(s.setTitle(renamed, "Model Title"))
+        java.io.File(dir, "$legacy.title").writeText("项目".repeat(8))
+        assertTrue(s.setTitle(renamed, "模型标题"))
         assertTrue(s.titleByModel(renamed))
         assertTrue(s.rename(renamed, "a".repeat(40)))
 
         val reopened = ConversationStore(dir)
-        assertEquals("Item".repeat(8), reopened.title(legacy))
+        assertEquals("项目".repeat(8), reopened.title(legacy))
         assertEquals("a".repeat(40), reopened.title(renamed))
         assertFalse(reopened.titleByModel(renamed))
-        assertFalse(reopened.setTitle(legacy, "New Title"))
+        assertFalse(reopened.setTitle(legacy, "新标题"))
     }
 
     @Test fun titleRoundTripsAndShowsInTheList() {
@@ -183,14 +183,14 @@ class ConversationTitlerTest {
         val a = ConversationStore(dir)
         val id = a.newConversation()
         assertFalse(a.setTitle(id, "  "))
-        assertTrue(a.setTitle(id, "Near the river"))
-        assertFalse(a.setTitle(id, "Change it"))
-        a.append(id, Turn("Show me the highest score of the river's food around here", "Okay", "succeeded"))
+        assertTrue(a.setTitle(id, "附近的川菜"))
+        assertFalse(a.setTitle(id, "改一下"))
+        a.append(id, Turn("帮我看看附近评分最高的川菜", "好", "succeeded"))
         val b = ConversationStore(dir)
-        assertEquals("Near the river", b.title(id))
-        assertEquals("Near the river", b.list().single().title)
-        // The title is not in the dialogue file. It's read in the same way
-        assertEquals(listOf("Show me the highest score of the river's food around here"), b.turns(id).map { it.userText })
-        assertNull(b.title("Cannot initialise Evolution's mail component"))
+        assertEquals("附近的川菜", b.title(id))
+        assertEquals("附近的川菜", b.list().single().title)
+        // 标题不进对话文件,轮次照旧读得出来
+        assertEquals(listOf("帮我看看附近评分最高的川菜"), b.turns(id).map { it.userText })
+        assertNull(b.title("不存在"))
     }
 }

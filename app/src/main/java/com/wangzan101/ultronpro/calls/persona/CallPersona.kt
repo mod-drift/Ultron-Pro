@@ -98,7 +98,7 @@ object PersonaDefaults {
         OwnerItem("Mobile phone", "", true),
         OwnerItem("Full name", "", false),
         OwnerItem("Frequent address", "", false),
-        OwnerItem("Company / organization", "", false),
+        OwnerItem("Company", "", false),
         OwnerItem("Email", "", false),
         OwnerItem("License plate", "", false),
         OwnerItem("Vehicle model", "", false),

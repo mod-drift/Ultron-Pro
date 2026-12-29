@@ -21,7 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The outsider sets the phone: the planner sets the return of each sentence, and the model returns the "no" sign without saying the entire sentence. */
+/** 外拨人设电话:计划器先定每句怎么回,模型回「不接」记号时整句不说。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class CascadeVoicePlannerTest {
     private class Listen(vararg texts: String) : (FeedRecorder) -> SpeechSession {
@@ -54,7 +54,7 @@ class CascadeVoicePlannerTest {
     private class Planner(val decision: PlannedTurn) : TurnPlanner {
         val said = mutableListOf<String>()
         val prepared = mutableListOf<String>()
-        override fun bind(prepare: (String) -> Unit) { prepare("Ready, then."); prepared += "Ready, then." }
+        override fun bind(prepare: (String) -> Unit) { prepare("准备好的话。"); prepared += "准备好的话。" }
         override suspend fun turn(heard: String) = decision
         override fun said(text: String) { said += text }
         override fun close() {}
@@ -85,50 +85,50 @@ class CascadeVoicePlannerTest {
 
     @Test
     fun `a prepared line is spoken without asking the model and both sides are remembered`() = runTest {
-        val brain = Brain("Model words.")
-        val planner = Planner(PlannedTurn.Say("Ready, then."))
-        val (session, events) = session(brain, Listen("There's a spot"), planner)
+        val brain = Brain("模型的话。")
+        val planner = Planner(PlannedTurn.Say("准备好的话。"))
+        val (session, events) = session(brain, Listen("有位"), planner)
         advanceUntilIdle()
-        assertTrue("Ready, then." in synthesized) // We'll get it on the line
+        assertTrue("准备好的话。" in synthesized) // 接上就先合成
         session.talk()
         advanceUntilIdle()
-        assertEquals("Ready, then.", events.spoken())
+        assertEquals("准备好的话。", events.spoken())
         assertEquals(emptyList<String>(), brain.replied)
-        assertEquals(listOf("There's a spot"), brain.heard)
-        assertEquals(listOf("Ready, then."), brain.remembered)
-        assertEquals(listOf("Ready, then."), planner.said)
-        assertEquals(1, synthesized.count { it == "Ready, then." })
+        assertEquals(listOf("有位"), brain.heard)
+        assertEquals(listOf("准备好的话。"), brain.remembered)
+        assertEquals(listOf("准备好的话。"), planner.said)
+        assertEquals(1, synthesized.count { it == "准备好的话。" })
         session.close()
     }
 
     @Test
     fun `a quiet turn says nothing but keeps what was heard`() = runTest {
-        val brain = Brain("Model words.")
-        val (session, events) = session(brain, Listen("Yeah"), Planner(PlannedTurn.Quiet))
+        val brain = Brain("模型的话。")
+        val (session, events) = session(brain, Listen("嗯"), Planner(PlannedTurn.Quiet))
         session.talk()
         advanceUntilIdle()
         assertEquals("", events.spoken())
-        assertEquals(listOf("Yeah"), brain.heard)
+        assertEquals(listOf("嗯"), brain.heard)
         assertEquals(emptyList<String>(), brain.replied)
         session.close()
     }
 
     @Test
     fun `a live turn speaks the filler then the model's reply`() = runTest {
-        val brain = Brain("There's a place at 7:30.")
-        val planner = Planner(PlannedTurn.Live("Well, let me see."))
-        val (session, events) = session(brain, Listen("What time is it?"), planner)
+        val brain = Brain("七点半有位。")
+        val planner = Planner(PlannedTurn.Live("嗯，我看一下。"))
+        val (session, events) = session(brain, Listen("几点有位"), planner)
         session.talk()
         advanceUntilIdle()
-        assertEquals("Well, let me see. There's a spot at 7:30.", events.spoken())
-        assertEquals(listOf("What time is it?"), brain.replied)
-        assertEquals(listOf("Well, let me see. There's a spot at 7:30."), planner.said)
+        assertEquals("嗯，我看一下。七点半有位。", events.spoken())
+        assertEquals(listOf("几点有位"), brain.replied)
+        assertEquals(listOf("嗯，我看一下。七点半有位。"), planner.said)
         session.close()
     }
 
     @Test
     fun `a reply that starts with the ignore mark is not spoken`() = runTest {
-        val (session, events) = session(Brain("[Intentional]"), Listen("Mom, turn the TV down"), marks = listOf("[Intentional]", "[Intentional]"))
+        val (session, events) = session(Brain("[忽略]"), Listen("妈你把电视关小点"), marks = listOf("[忽略]", "【忽略】"))
         session.talk()
         advanceUntilIdle()
         assertEquals("", events.spoken())
@@ -137,10 +137,10 @@ class CascadeVoicePlannerTest {
 
     @Test
     fun `replies that only look like the mark at first are still spoken`() = runTest {
-        val (session, events) = session(Brain("[ Stops ] Okay."), Listen("Hello"), marks = listOf("[Intentional]"))
+        val (session, events) = session(Brain("[停顿] 好的。"), Listen("你好"), marks = listOf("[忽略]"))
         session.talk()
         advanceUntilIdle()
-        assertEquals("[ Stops ] Okay.", events.spoken())
+        assertEquals("[停顿] 好的。", events.spoken())
         session.close()
     }
 }

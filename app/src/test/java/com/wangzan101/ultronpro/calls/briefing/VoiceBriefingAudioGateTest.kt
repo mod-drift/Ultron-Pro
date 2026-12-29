@@ -41,6 +41,6 @@ class VoiceBriefingAudioGateTest {
             reason = failure.safeMessage.model
         }
         assertFalse(submitted)
-        assertEquals("Voice-over stopped. No dialing", reason)
+        assertEquals("语音交代已停止，未拨号", reason)
     }
 }

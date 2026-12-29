@@ -18,12 +18,12 @@ class FileLibraryTest {
     @Test fun indexesMessagesAndPreservesSourcesWithoutMergingSameNames() {
         val store = ConversationStore(tmp.newFolder())
         val path = "/workspace/inbox/report.pdf"
-        val message = AttachmentLines.compose("Take a look", listOf(path to "2 KB", path to "2 KB"))
-        val output = SharedFile("report.pdf", 12, "Download/ULTRON-PRO/report.pdf", "content://files/1", "hash")
-        store.append("a", Turn(message, "Completed", "succeeded", runId = "run", atMs = 12,
-            steers = listOf(AttachmentLines.compose("And..", listOf(path to "2 KB")))), listOf(output))
-        store.append("a", Turn(AttachmentLines.compose("Look again", listOf(path to "3 KB")), "Completed", "succeeded", atMs = 30))
-        store.append("b", Turn(message, "Completed", "succeeded", atMs = 20),
+        val message = AttachmentLines.compose("看一下", listOf(path to "2 KB", path to "2 KB"))
+        val output = SharedFile("report.pdf", 12, "Download/Mika/report.pdf", "content://files/1", "hash")
+        store.append("a", Turn(message, "完成", "succeeded", runId = "run", atMs = 12,
+            steers = listOf(AttachmentLines.compose("还有", listOf(path to "2 KB")))), listOf(output))
+        store.append("a", Turn(AttachmentLines.compose("再看", listOf(path to "3 KB")), "完成", "succeeded", atMs = 30))
+        store.append("b", Turn(message, "完成", "succeeded", atMs = 20),
             listOf(output.copy(name = "renamed.pdf"), output.copy(uri = "content://files/2")))
 
         val all = FileLibrary(store).list()
@@ -46,7 +46,7 @@ class FileLibraryTest {
 
     @Test fun readsLegacyRecordsAndSkipsUnreadableConversations() {
         val dir = tmp.newFolder()
-        File(dir, "old.json").writeText("""["userText": "Annex: /workspace/inbox/a.txt" , "status": "succeeded", "files":["name": "a.txt", "savedAs": "Download/ULTRON-PRO/a.txt", "uri":" , {name": "a.txt"}]""")
+        File(dir, "old.json").writeText("""[{"userText":"附件:/workspace/inbox/a.txt(512 B)","status":"succeeded","files":[{"name":"a.txt","savedAs":"Download/Mika/a.txt","uri":""},{"name":"a.txt"}]}]""")
         File(dir, "broken.json").writeText("{")
         File(dir, "unreadable.json").writeText("[]")
         val store = ConversationStore(dir, readConversation = { if (it.name == "unreadable.json") throw java.io.IOException() else it.readText() })

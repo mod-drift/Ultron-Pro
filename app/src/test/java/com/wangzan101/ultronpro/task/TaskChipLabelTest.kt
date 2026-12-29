@@ -15,7 +15,7 @@ import org.junit.Test
 class TaskChipLabelTest {
     @get:Rule val texts = ChineseTexts()
     private val running = TaskState.Running(3, "private note", reason = "private reason")
-    private val stage = TaskStage(1, 3, "Tickets", "Train 12306 Tickets")
+    private val stage = TaskStage(1, 3, "查票", "铁路12306 · 查票")
     private fun label(state: TaskState) = taskChip(RunOrigin.Ui, state, stage)
 
     @Test fun onlyActiveUserStartedTasksRequestAChip() {
@@ -27,20 +27,20 @@ class TaskChipLabelTest {
 
     @Test fun currentStageSurvivesToolsThinkingAndUnrelatedQuantities() {
         for (tool in listOf(null, "phone_observe", "phone_tap", "web_navigate")) {
-            assertEquals("1/3 ticketing", label(running.copy(tool = tool, progress = RunProgress.Batch(20))))
+            assertEquals("1/3 查票", label(running.copy(tool = tool, progress = RunProgress.Batch(20))))
         }
-        assertEquals("1/3 ticketing", label(running.copy(progress = RunProgress.Task("private", 5, 8, null))))
-        assertEquals("1/3 Railways 12306 Tickets", chipDetail(running, stage))
-        assertEquals("I'm getting ready", taskChip(RunOrigin.Ui, running.copy(step = 0)))
-        assertEquals("Under implementation", taskChip(RunOrigin.Ui, running))
-        assertEquals("I'm thinking", chipDetail(running))
+        assertEquals("1/3 查票", label(running.copy(progress = RunProgress.Task("private", 5, 8, null))))
+        assertEquals("1/3 · 铁路12306 · 查票", chipDetail(running, stage))
+        assertEquals("正在准备", taskChip(RunOrigin.Ui, running.copy(step = 0)))
+        assertEquals("正在执行", taskChip(RunOrigin.Ui, running))
+        assertEquals("正在思考", chipDetail(running))
     }
 
     @Test fun personalDetailsNeverBecomeWaitingLabels() {
         val request = ConfirmationRequest(IrrevAction.order, "private recipient", "private content", null, "app")
-        assertEquals("When you agree", label(TaskState.WaitingConfirmation(request)))
-        assertEquals("Wait for your answer", label(TaskState.WaitingInput("private question")))
-        assertEquals("Waiting for you to take over", label(TaskState.WaitingTakeover("payment", "private", amount = "999")))
-        assertEquals("Waiting for the unlock", label(TaskState.Held(TaskGate.LOCKED)))
+        assertEquals("等你同意", label(TaskState.WaitingConfirmation(request)))
+        assertEquals("等你回答", label(TaskState.WaitingInput("private question")))
+        assertEquals("等你接手", label(TaskState.WaitingTakeover("payment", "private", amount = "999")))
+        assertEquals("等待解锁", label(TaskState.Held(TaskGate.LOCKED)))
     }
 }

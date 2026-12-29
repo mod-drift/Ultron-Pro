@@ -7,24 +7,24 @@ import com.wangzan101.ultronpro.skills.ui.skillPreviewBody
 
 class SkillPreviewTest {
     @Test fun railSkillDisplaysItsMarkdownBodyWithoutTheFileHeader() {
-        val body = "## The entrance.\n- Use `phone_launch_app` Open the railroad. <Parameters>。\n\n## Steps\n1. Selection**Date of departure**。"
-        val document = "\uFEFF---\nname: train-fare\ndisplay: Car number.\n---\n$body".replace("\n", "\r\n")
+        val body = "## 入口\n- 用 `phone_launch_app` 打开铁路 <参数>。\n\n## 步骤\n1. 选择**出发日期**。"
+        val document = "\uFEFF---\nname: train-fare\ndisplay: 查车次\n---\n$body".replace("\n", "\r\n")
         assertEquals(body, skillPreviewBody(document))
         val blocks = MarkdownModel.parse(skillPreviewBody(document))
-        assertEquals(listOf("The entrance", "Steps"), blocks.filterIsInstance<MdBlock.Heading>().map { it.text.text })
+        assertEquals(listOf("入口", "步骤"), blocks.filterIsInstance<MdBlock.Heading>().map { it.text.text })
         assertEquals(listOf(null, 1), blocks.filterIsInstance<MdBlock.ListBlock>().map { it.start })
     }
 
     @Test fun sectionLayoutKeepsPreambleNestedHeadingsAndFencedText() {
-        val blocks = MarkdownModel.parse("Foreword\n\n## Steps\n3. Starting with the third step.\n\n### Supplementary\n\n```md\n## Example Title\n```\n\n## End")
+        val blocks = MarkdownModel.parse("前言\n\n## 步骤\n3. 从第三步开始\n\n### 补充\n\n```md\n## 示例标题\n```\n\n## 结束")
         val sections = readingSections(blocks)
-        assertEquals(listOf(null, "Steps", "End"), sections.map { it.title?.text?.text })
+        assertEquals(listOf(null, "步骤", "结束"), sections.map { it.title?.text?.text })
         assertEquals(3, (sections[1].blocks.first() as MdBlock.ListBlock).start)
         assertEquals(blocks, sections.flatMap { listOfNotNull(it.title) + it.blocks })
     }
 
     @Test fun plainMarkdownAndIncompleteFilesDoNotLoseText() {
-        for (text in listOf("---\n General Paragraph \n ---\n End", "---\nname: train-fare", "Normal Paragraph", "---\nname: train-fare\n---")) {
+        for (text in listOf("---\n普通段落\n---\n结尾", "---\nname: train-fare", "普通段落", "---\nname: train-fare\n---")) {
             assertEquals(text, skillPreviewBody(text))
         }
     }

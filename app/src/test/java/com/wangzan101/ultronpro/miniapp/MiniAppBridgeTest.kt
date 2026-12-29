@@ -37,7 +37,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.time.ZoneOffset
 
-/** Page bridge: real port and library (JDBC), collect scripts sent back to the page, and parse according to the online convention on top of ultronpro-ui.js. */
+/** 页面的桥：真的端口和库（JDBC），收集发回页面的脚本，按 mika-ui.js 顶上的线上约定解析。 */
 class MiniAppBridgeTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -65,7 +65,7 @@ class MiniAppBridgeTest {
     private fun TestScope.bridge(id: String, ui: MiniAppBridge.Ui? = null, page: PageCaller = PageCaller { false }) =
         MiniAppBridge(id, port, this, { posted += it }, ui, page = page)
 
-    /** Send a call, finish running the coroutine, and get the response (`{"ok":…}`). */
+    /** 发一次调用，跑完协程，取这次的回复（`{"ok":…}`）。 */
     private fun TestScope.call(b: MiniAppBridge, method: String, args: String, id: String = "m${posted.size + 1}"): JsonObject {
         val before = posted.size
         b.call(id, method, args)
@@ -89,19 +89,19 @@ class MiniAppBridgeTest {
     @Test fun runRepliesWithBatch() = runTest {
         val id = create()
         val b = bridge(id)
-        val v = call(b, "run", """"action": "add", "params": "amount": "12.5", "note": "Lunn" }""").value().jsonObject
+        val v = call(b, "run", """{"action":"add","params":{"amount":12.5,"note":"午饭"}}""").value().jsonObject
         assertEquals("insert", v.getValue("op").jsonPrimitive.content)
         assertEquals(listOf(1L), v.getValue("rows").jsonArray.map { it.jsonPrimitive.long })
         val batch = v.getValue("batch").jsonPrimitive.long
         assertTrue(batch > 0)
-        // Source fixed user; amount received in dollar and amount divided in treasury
+        // 来源固定 user；金额按元收、库里是分
         assertEquals(listOf<Any?>(1250L, "user"), store.db(id).query("SELECT amount, _source FROM entries").rows.single())
-        // Query, grouping actions: rows are objects, money are dollars
+        // 查询、汇总动作：行是对象，money 是元
         val sum = call(b, "run", """{"action":"summary"}""").value().jsonObject
         assertEquals(listOf("category", "sum_amount"), sum.getValue("columns").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals(Json.parseToJsonElement("""["category": "Other", "sum_amount":12.5}]"""), sum.getValue("rows"))
+        assertEquals(Json.parseToJsonElement("""[{"category":"Others","sum_amount":12.5}]"""), sum.getValue("rows"))
         assertEquals(1L, sum.getValue("total").jsonPrimitive.long)
-        // Parameters are not correct: Refuse code as it is
+        // 参数不对：原样的拒绝码
         assertEquals("bad_params", call(b, "run", """{"action":"add","params":{"nope":1}}""").errorCode())
         assertEquals("no_action", call(b, "run", """{"action":"nope"}""").errorCode())
     }
@@ -112,34 +112,34 @@ class MiniAppBridgeTest {
         assertEquals("unknown_method", call(b, "eval", "{}").errorCode())
         assertEquals("bad_args", call(b, "run", "not json").errorCode())
         assertEquals("bad_args", call(b, "run", """{"params":{}}""").errorCode())
-        // When no interface side (test, single) ui.* Backup not supported
+        // 没有界面一侧（试跑、单测）时 ui.* 回不支持
         assertEquals("unsupported", call(b, "toast", """{"text":"hi"}""").errorCode())
-        // There's no more Ek-chan
+        // 小应用不在了
         assertEquals("no_app", call(bridge("gone-0000"), "run", """{"action":"add","params":{"amount":1}}""").errorCode())
     }
 
     @Test fun askNeedsTaskUse() = runTest {
-        val ask = mapOf("look_up" to ActionDecl("Check it out", ActionKind.ask_ultronpro, goal = "Check", params = listOf("what")))
-        // Checklist will block ask_ultronpro without a declaration; the stored (import, old version) will be blocked again by the port
+        val ask = mapOf("look_up" to ActionDecl("去查", ActionKind.ask_ultronpro, goal = "查 {{what}}", params = listOf("what")))
+        // 清单检查会挡住没声明 task 的 ask_mika；直接写进存储的（导入、旧版本）由端口再挡一次
         val bare = create(ledger.copy(uses = emptySet(), actions = ledger.actions + ask))
-        val r = call(bridge(bare), "run", """"action": "look_up", "params": "what": "milk"""")
+        val r = call(bridge(bare), "run", """{"action":"look_up","params":{"what":"牛奶"}}""")
         assertEquals("not_declared", r.errorCode())
         assertTrue(host.asked.isEmpty())
         val declared = create(ledger.copy(uses = setOf("task"), actions = ledger.actions + ask))
-        call(bridge(declared, page = PageCaller { true }), "run", """"action": "look_up", "params": "what": "milk"""").value()
-        assertEquals(listOf("Cha " + PageValues.mark("Milk")), host.asked)
+        call(bridge(declared, page = PageCaller { true }), "run", """{"action":"look_up","params":{"what":"牛奶"}}""").value()
+        assertEquals(listOf("查 " + PageValues.mark("牛奶")), host.asked)
     }
 
     /**
-     * The ask_ultronpro initiated by the bridge is initiated by the page: the user has not just clicked on the page (the page script adjusts it by itself) and returns to needs_gesture, nothing is sent;
-     * Click (ultronpro-ask button) to send as usual. Bridges that are not clicked from will be treated as if they have not been clicked. Writing actions are not affected.
+     * 桥发起的 ask_mika 是页面发起的：用户没刚点过页面（页面脚本自己调）回 needs_gesture，什么都没派；
+     * 点过（ultronpro-ask 按钮）照常派。没给点按来源的桥一律当没点过。写动作不受影响。
      */
     @Test fun askFromPageScriptWithoutTouchIsRefused() = runTest {
-        val ask = mapOf("look_up" to ActionDecl("Check it out", ActionKind.ask_ultronpro, goal = "Check", params = listOf("what")))
+        val ask = mapOf("look_up" to ActionDecl("去查", ActionKind.ask_ultronpro, goal = "查 {{what}}", params = listOf("what")))
         val id = create(ledger.copy(uses = setOf("task"), actions = ledger.actions + ask))
         var touched = false
         val b = bridge(id, page = PageCaller { touched.also { touched = false } })
-        val args = """"action": "look_up", "params": "what": "milk""""
+        val args = """{"action":"look_up","params":{"what":"牛奶"}}"""
         assertEquals("needs_gesture", call(b, "run", args).errorCode())
         assertEquals("needs_gesture", call(bridge(id), "run", args).errorCode())
         assertTrue(host.asked.isEmpty())
@@ -153,15 +153,15 @@ class MiniAppBridgeTest {
         val id = create()
         store.db(id).exec(
             "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 1005) " +
-                "INSERT INTO entries (amount, category, at, _created, _updated, _source) SELECT x, 'other', $now, $now, $now, 'user' FROM n",
+                "INSERT INTO entries (amount, category, at, _created, _updated, _source) SELECT x, '其他', $now, $now, $now, 'user' FROM n",
         )
         val b = bridge(id)
         val all = call(b, "query", """{"sql":"SELECT _id, amount FROM entries ORDER BY _id","args":[]}""").value().jsonArray
         assertEquals(1_000, all.size)
-        // money is a branch in original SQL; lines are objects
+        // 原始 SQL 里 money 是分；行是对象
         assertEquals(Json.parseToJsonElement("""{"_id":1,"amount":1}"""), all.first())
-        // args are filled in sequentially?
-        val some = call(b, "query", """{"sql":"SELECT _id FROM entries WHERE amount > ? AND category = ?","args":[1000,"Other"]}""").value().jsonArray
+        // args 依次填 ?
+        val some = call(b, "query", """{"sql":"SELECT _id FROM entries WHERE amount > ? AND category = ?","args":[1000,"其他"]}""").value().jsonArray
         assertEquals(5, some.size)
         assertEquals("not_select", call(b, "query", """{"sql":"DELETE FROM entries"}""").errorCode())
         assertEquals("internal_table", call(b, "query", """{"sql":"SELECT * FROM _ultronpro_log"}""").errorCode())
@@ -177,18 +177,18 @@ class MiniAppBridgeTest {
 
     @Test fun schemaMarksScriptActionsThisPhoneCannotRun() = runTest {
         val categorize = ActionDecl(
-            "Automatic categorization", ActionKind.script, file = "scripts/categorize.py",
+            "自动归类", ActionKind.script, file = "scripts/categorize.py",
             inputs = mapOf("rows" to "SELECT _id, note FROM entries"), writes = listOf("add"),
         )
         val m = ledger.copy(uses = setOf("script"), actions = ledger.actions + ("categorize" to categorize))
         val id = store.create(m, files + ("scripts/categorize.py" to "print('{}')".toByteArray()), AppOrigin.Own, null).id
         fun actions(scripts: Boolean) =
             call(MiniAppBridge(id, port, this, { posted += it }, scriptsAvailable = { scripts }), "schema", "{}").value().jsonObject["actions"]!!.jsonObject
-        // No sandbox (non-arm64): Script action with unavailable, buttons on interfaces, and then ash; no other action
+        // 没有沙箱（非 arm64）：脚本动作带上 unavailable，界面上的按钮据此置灰；别的动作不带
         val off = actions(scripts = false)
         assertEquals("no_sandbox", off["categorize"]!!.jsonObject["unavailable"]!!.jsonPrimitive.content)
         assertTrue(off.filterKeys { it != "categorize" }.values.none { "unavailable" in it.jsonObject })
-        // Run: like in app.json
+        // 能跑：和 app.json 里一个样子
         assertEquals(MiniAppBridge.schema(m)["actions"], actions(scripts = true))
     }
 
@@ -197,17 +197,17 @@ class MiniAppBridgeTest {
         val b = bridge(id)
         val first = call(b, "run", """{"action":"add","params":{"amount":1}}""").value().jsonObject.getValue("batch").jsonPrimitive.long
         call(b, "run", """{"action":"add","params":{"amount":2}}""")
-        // Press lines: Unload the 2 line
+        // 按行：撤销插入第 2 行的那一批
         val byRow = call(b, "undo", """{"table":"entries","row":2}""").value().jsonObject
         assertEquals("undo", byRow.getValue("op").jsonPrimitive.content)
         assertEquals(listOf(listOf<Any?>(1L)), store.db(id).query("SELECT _id FROM entries").rows)
-        // By approval
+        // 按批
         call(b, "undo", """{"batch":$first}""").value()
         assertEquals(0, store.db(id).query("SELECT _id FROM entries").rows.size)
         assertEquals("already_undone", call(b, "undo", """{"batch":$first}""").errorCode())
         assertEquals("no_batch", call(b, "undo", """{"table":"entries","row":99}""").errorCode())
         assertEquals("bad_args", call(b, "undo", """{"table":"entries"}""").errorCode())
-        // The source of the revocation is user
+        // 撤销的来源是 user
         assertEquals(listOf("user"), store.db(id).query("SELECT DISTINCT source FROM _ultronpro_log WHERE action LIKE 'undo:%'").rows.map { it.single() })
     }
 
@@ -223,19 +223,19 @@ class MiniAppBridgeTest {
             override suspend fun pickFile(accept: String?): String? = "receipt.jpg".also { seen += "pick:$accept" }
         }
         val b = bridge(id, ui)
-        assertEquals(JsonNull, call(b, "toast", """"text": "Recorded"""").value())
-        assertEquals(JsonNull, call(b, "share", """♪ "text": "This Month"""").value())
+        assertEquals(JsonNull, call(b, "toast", """{"text":"已记下"}""").value())
+        assertEquals(JsonNull, call(b, "share", """{"text":"本月 12 元"}""").value())
         assertEquals(JsonNull, call(b, "share", """{"path":"a/b.png"}""").value())
         assertEquals(JsonNull, call(b, "openFile", """{"path":"a/b.png"}""").value())
         assertEquals(JsonPrimitive("receipt.jpg"), call(b, "pickFile", """{"accept":"image/*"}""").value())
         assertEquals("bad_args", call(b, "openFile", """{"path":"../app.db"}""").errorCode())
         assertEquals("bad_args", call(b, "share", """{"path":"/etc/hosts"}""").errorCode())
-        assertEquals(listOf("toast: is recorded", "share: current month", "shareFile:a/b.png", "open:a/b.png", "pick:image/*"), ui.seen)
+        assertEquals(listOf("toast:已记下", "share:本月 12 元", "shareFile:a/b.png", "open:a/b.png", "pick:image/*"), ui.seen)
     }
 
     @Test fun openFileShowsActiveContentAsText() = runTest {
         val id = create()
-        // Imported data that can be brought into the data/files web page, SVG: always read the text when it is open, without running scripts, without networking
+        // 导入的数据里能带进 data/files 的网页、SVG：打开时一律当文字看，不跑脚本、不联网
         val heads = mapOf(
             "page.html" to "<p>hi</p>", "pic.svg" to "<svg/>", "feed.xml" to "x", "a.HTM" to "", "b.xhtml" to "",
             "noext" to "\uFEFF  <!doctype html><script>fetch('//x')</script>", "data.bin" to "<svg onload=alert(1)>",
@@ -276,7 +276,7 @@ class MiniAppBridgeTest {
         job.cancel()
     }
 
-    /** The key for this small application was not available in changes at the time of the cold startup: the first bump also needs to notify the page and cannot be thrown away as "the first time". */
+    /** 冷启动时 changes 里还没有这个小应用的键：第一次 bump 也要通知页面，不能被当成「开始时的那一次」丢掉。 */
     @Test fun firstChangeAfterColdStartReachesThePage() = runTest {
         val id = create()
         val changes = MutableStateFlow(emptyMap<String, Long>())
@@ -304,7 +304,7 @@ class MiniAppBridgeTest {
     private companion object {
         const val HEAD = "window.__ultronproReply("
 
-        /** `window.__ultronproReply("id", "json")` → (id, json): Both parameters are JSON string literals (the second one is a JSON literal). */
+        /** `window.__ultronproReply("id", "json")` → (id, json)：两个参数都是 JSON 字符串字面量（第二个是 JSON 文字）。 */
         fun parseReply(script: String): Pair<String, String> {
             assertTrue(script, script.startsWith(HEAD) && script.endsWith(")"))
             val args = Json.parseToJsonElement("[" + script.substring(HEAD.length, script.length - 1) + "]").jsonArray

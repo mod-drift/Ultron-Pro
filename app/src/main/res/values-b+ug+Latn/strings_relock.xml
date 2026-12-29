@@ -1,9 +1,8 @@
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="relock_guard_title">Task unlocked the phone</string>
-    <string name="relock_guard_body">ULTRON-PRO will lock the phone again when the task finishes. If ULTRON-PRO stops unexpectedly, check that the phone is locked.</string>
-    <string name="relock_failed_title">Phone may still be unlocked</string>
-    <string name="relock_failed_body">ULTRON-PRO could not confirm that the phone was locked again. Please check and lock it yourself.</string>
-    <string name="unlock_recovery_title">Unlock to continue the task</string>
-    <string name="unlock_recovery_body">The phone locked during the task and automatic unlock did not work. Unlock it yourself and the task will go on.</string>
+    <string name="relock_guard_title">Wezipe tëlëfonning qulupini achti</string>
+    <string name="relock_guard_body">Wezipe axirlashqandin këyin ULTRON-PRO tëlëfonni aptomatik qayta quluplaydu. Eger ULTRON-PRO tasadipiy toxtap qalsa, tëlëfonning quluplan\'ghan-quluplanmighanliqini tekshürüng.</string>
+    <string name="relock_failed_title">Tëlëfon tëxi quluplanmighan bolushi mumkin</string>
+    <string name="relock_failed_body">ULTRON-PRO tëlëfonning qayta quluplan\'ghanliqini jezmliyelmidi, tekshürüp, ëkranni qolda quluplang.</string>
+    <string name="unlock_recovery_title">Wezipini dawamlashturush üchün tëlëfon qulupini ëching</string>
+    <string name="unlock_recovery_body">Wezipe dawamida tëlëfon ëkrani quluplandi, aptomatik qulup ëchish muweppeqiyetlik bolmidi. Qulupni qolda ëching, wezipe dawamlishidu.</string>
 </resources>

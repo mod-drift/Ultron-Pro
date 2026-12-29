@@ -53,7 +53,7 @@ object ConfirmationCopy {
 
     /** The task board shows the confirmation instructions to the front desk. When the tool declares itself, app is the capability number and is not used as the application name. */
     fun deskPrompt(r: ConfirmationRequest, appLabel: (String) -> String): String {
-        if (r.app == "ultronpro:$PHONE_DATA") {
+        if (r.app == "ultronpro:$PHONE_DATA" || r.app == "mika:$PHONE_DATA") {
             // The object of PhoneDataWrite is "app operation package name".
             val parts = r.target.split(' ', limit = 4)
             val pkg = parts.getOrNull(2)?.takeIf(PACKAGE_NAME_RE::matches)
@@ -84,7 +84,7 @@ object ConfirmationCopy {
     private val INVISIBLE = Regex("[\\u061C\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]")
     private val SPACES = Regex("[\\s\\u2028\\u2029\\u0085\\u00A0\\u3000]+")
     /** The capability number declared by the tool (`ultronpro:gallery`, `ultronpro:phonedata`, etc.): not the application name. */
-    private val CAPABILITY_ID = Regex("^ultronpro:")
+    private val CAPABILITY_ID = Regex("^(?:ultronpro|mika):")
 
     private fun plain(s: String) = s.replace(INVISIBLE, "").replace(SPACES, " ")
         .filterNot { Character.isISOControl(it) }

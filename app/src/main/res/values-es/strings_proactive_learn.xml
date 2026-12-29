@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="proactive_learn_state">Waiting %1$d · in memory %2$d</string>
-    <string name="proactive_learn_state_budget">Today’s budget for reading notifications is used up. Learning resumes tomorrow.</string>
-    <string name="proactive_learn_state_store">The topic store can’t be opened right now. It will try again later.</string>
-    <string name="proactive_learn_state_sending">sending a batch</string>
-    <string name="proactive_learn_last">last learned %1$s</string>
-    <string name="proactive_learn_never">nothing learned yet</string>
-    <string name="proactive_learn_apps">Apps to learn from</string>
-    <string name="proactive_learn_feed">Captured %1$d · learned %2$d · batches %3$d (failed %4$d) · topics kept %5$d, rejected %6$d</string>
-    <string name="proactive_learn_contacts_feed">Contacts %1$d · names %2$d · contact entries kept %3$d, rejected %4$d</string>
+    <string name="proactive_learn_state">En espera %1$d · en memoria %2$d</string>
+    <string name="proactive_learn_state_budget">Se agotó el presupuesto de hoy para leer notificaciones. El aprendizaje sigue mañana.</string>
+    <string name="proactive_learn_state_store">Ahora no se puede abrir el almacén de temas. Se volverá a intentar más tarde.</string>
+    <string name="proactive_learn_state_sending">enviando un lote</string>
+    <string name="proactive_learn_last">último aprendizaje %1$s</string>
+    <string name="proactive_learn_never">aún no se ha aprendido nada</string>
+    <string name="proactive_learn_apps">Apps de las que aprender</string>
+    <string name="proactive_learn_feed">Recibidas %1$d · aprendidas %2$d · lotes %3$d (fallidos %4$d) · temas aceptados %5$d, rechazados %6$d</string>
+    <string name="proactive_learn_contacts_feed">Contactos %1$d · nombres %2$d · clasificaciones de contacto aceptadas %3$d, rechazadas %4$d</string>
 </resources>

@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="calls_task_dial_now">Dial now</string>
-    <string name="calls_task_dial_locked">Dial after locking</string>
-    <string name="calls_task_dial_locked_note">Lock this phone within 45 seconds. ULTRON-PRO will make one attempt with this number, SIM and task. You can cancel from the notification. Turning the screen off without actually locking the phone will not dial.</string>
-    <string name="calls_task_dial_locked_confirm">Confirm and wait for lock</string>
+    <string name="calls_task_dial_now">Hazir tëlëfon qilish</string>
+    <string name="calls_task_dial_locked">Ëkran quluplan\'ghandin këyin tëlëfon qilish</string>
+    <string name="calls_task_dial_locked_note">45 sëkunt ichide ëkranni quluplang. ULTRON-PRO bu qëtimqi nomur, SIM we wezipe boyiche bir qëtim tëlëfon qilip baqidu, uqturushtin bikar qilghili bolidu. Peqet ëkran öchken, tëlëfon\'gha yenila biwasite kirgili bolidighan ehwalda tëlëfon qilinmaydu.</string>
+    <string name="calls_task_dial_locked_confirm">Jezmlep, ëkran quluplinishini kütüsh</string>
 </resources>

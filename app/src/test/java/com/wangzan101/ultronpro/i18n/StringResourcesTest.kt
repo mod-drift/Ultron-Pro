@@ -8,11 +8,11 @@ import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * The three interface texts in English (default), Simplified Chinese and Traditional Chinese must be matched one by one: the same entries, the same placeholders (Traditional Chinese versus Simplified Chinese); there should not be any untranslated Chinese in English.
- * Other languages ([others]) should also match English one by one, and the plurals should be written in full according to the numerals of the respective languages.
+ * 英文(默认)、简体和繁体三份界面文字要一一对上:同样的条目、同样的占位符(繁体对照简体);英文里不该留着没翻的中文。
+ * 其他语言([others])也要和英文一一对上,复数按各自语言的数量词写全。
  */
 class StringResourcesTest {
-    /** An interface language other than Chinese and English: resource folder, and which quantifiers should be written in the plural of this language (according to the plurality rules of CLDR). */
+    /** 中英以外的一种界面语言:资源文件夹,和这种语言的复数要写哪几个数量词(按 CLDR 的复数规则)。 */
     private class Other(val folder: String, val locale: Locale, val quantities: Set<String>) {
         val texts by lazy { ResFileTexts(folder, locale) }
     }
@@ -27,7 +27,7 @@ class StringResourcesTest {
         Other("values-es", Locale.forLanguageTag("es"), setOf("one", "many", "other")),
         Other("values-pt", Locale.forLanguageTag("pt"), setOf("one", "many", "other")),
         Other("values-ru", Locale.forLanguageTag("ru"), setOf("one", "few", "many", "other")),
-        // Indonesian resource folders follow the old Andre's language code in
+        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
         Other("values-in", Locale.forLanguageTag("id"), setOf("other")),
         Other("values-tr", Locale.forLanguageTag("tr"), setOf("one", "other")),
         Other("values-vi", Locale.forLanguageTag("vi"), setOf("other")),
@@ -37,7 +37,7 @@ class StringResourcesTest {
     private val zh = ResFileTexts.chinese
     private val hant = ResFileTexts.traditional
 
-    /** Entries marked with translatable="false" are only in the default file. */
+    /** 标了 translatable="false" 的条目只在默认文件里。 */
     private val fixed: Set<String> = ResFileTexts.resFiles("values").flatMap { f ->
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).getElementsByTagName("string")
         (0 until nodes.length).map { nodes.item(it) as Element }.filter { it.getAttribute("translatable") == "false" }.map { it.getAttribute("name") }
@@ -52,7 +52,7 @@ class StringResourcesTest {
 
     @Test
     fun placeholdersMatch() {
-        // The dates are different from the two languages (number of months written in Chinese, name written in English)
+        // 日期两种语言取的字段不同(中文写月份数字,英文写月份名)
         for (name in zh.strings.keys - setOf("date_month_day", "date_year_month_day")) assertEquals(name, args(en.strings.getValue(name)), args(zh.strings.getValue(name)))
         for (name in zh.plurals.keys) {
             val expected = args(zh.plurals.getValue(name).getValue("other"))
@@ -97,11 +97,11 @@ class StringResourcesTest {
         }
     }
 
-    /** There should be no untranslated Chinese in a language that does not use Chinese characters; Japanese originally uses Chinese characters, so there is no need to look them up. */
+    /** 不用汉字的语言里不该留着没翻的中文;日语本来就用汉字,不查。 */
     @Test
     fun otherLanguagesHaveNoChineseLeftOver() {
         val cjk = Regex("[\\u4e00-\\u9fff]")
-        // Uighur for national users: to keep the original text following the Chinese name (Shot Book, Group Name, Love) that is found on the screen
+        // 维吾尔语面向国内用户:要照着屏幕找的中文名字(小红书、群名、小爱通话)保留原文
         val uyghurLiterals = setOf(
             "chat_example_follow", "chat_example_follow_title", "chat_example_follow_blurb", "chat_example_group_summary",
             "calls_audio_conflict_hint_xiaomi",
@@ -114,7 +114,7 @@ class StringResourcesTest {
         }
     }
 
-    /** Each interface language has a corresponding folder in the resources, and ui_locale is written in this language. */
+    /** 每种界面语言在资源里都有对应的文件夹,ui_locale 写的就是这种语言。 */
     @Test
     fun everyAppLanguageHasItsTexts() {
         val byLanguage = others.associateBy { AppLanguage.modernCode(it.locale.language) }
@@ -127,7 +127,7 @@ class StringResourcesTest {
         }
     }
 
-    /** In Chinese, commas, semicolons, colons, question marks, exclamation marks, and brackets next to Chinese characters are full-width; URLs and address templates (with // or @, http(s)) remain as they are. */
+    /** 中文里挨着汉字的逗号、分号、冒号、问号、叹号、括号用全角;网址和地址模板(带 // 或 @ 的一截、http(s))照原样。 */
     @Test
     fun chineseUsesFullWidthPunctuation() {
         val han = "\\u4e00-\\u9fff"
@@ -149,37 +149,37 @@ class StringResourcesTest {
 
     @Test
     fun languageFromTag() {
-        // The single test does not have an Andre ICU: supplementation system, but only a private label is a complex
+        // 单测里没有安卓的 ICU:补文字体系这一步换成假的,只认一个私用标签是繁体
         val likely = { tag: String -> if (tag == "zh-x-hant") "Hant" else "Hans" }
         fun of(tag: String?) = AppLanguage.fromTag(tag, likely)
         assertEquals(AppLanguage.System, of(null))
         assertEquals(AppLanguage.System, of(""))
-        // The last one you used to choose was zh-Hans
+        // 以前选「中文」存下的是 zh-Hans
         assertEquals(AppLanguage.SimplifiedChinese, of("zh-Hans"))
         assertEquals(AppLanguage.TraditionalChinese, of("zh-Hant"))
         assertEquals(AppLanguage.SimplifiedChinese, of("zh"))
-        // If you don't write a text system, you'll have to do it
+        // 没写文字体系时按补出来的算
         assertEquals(AppLanguage.TraditionalChinese, of("zh-x-hant"))
-        // Write the text system, and then press it
+        // 写了文字体系就按写的,不再补
         assertEquals(AppLanguage.SimplifiedChinese, AppLanguage.fromTag("zh-Hans") { "Hant" })
         assertEquals(AppLanguage.English, of("en"))
         assertEquals(AppLanguage.English, of("fr-FR"))
         assertEquals(AppLanguage.Arabic, of("ar"))
         assertEquals(AppLanguage.Arabic, of("ar-MA"))
         assertEquals(AppLanguage.Persian, of("fa-IR"))
-        // Uighur: clearly write Latn is Latin, the rest (incl. region) is Arabic
+        // 维吾尔语:明写 Latn 才是拉丁维文,其余(含只写地区)是阿拉伯维文
         assertEquals(AppLanguage.Uyghur, of("ug"))
         assertEquals(AppLanguage.Uyghur, of("ug-CN"))
         assertEquals(AppLanguage.Uyghur, of("ug-Arab-CN"))
         assertEquals(AppLanguage.UyghurLatin, of("ug-Latn"))
         assertEquals(AppLanguage.UyghurLatin, of("ug-Latn-CN"))
         assertEquals(AppLanguage.Vietnamese, of("vi-VN"))
-        // The other languages are only language codes. The area is no longer a local
+        // 其他语言只看语言代码,地区不管
         assertEquals(AppLanguage.Japanese, of("ja-JP"))
         assertEquals(AppLanguage.Portuguese, of("pt-PT"))
         assertEquals(AppLanguage.Portuguese, of("pt-BR"))
         assertEquals(AppLanguage.Spanish, of("es-419"))
-        // Indonesian: Current code and Anzor Locale are still in use
+        // 印尼语:现行代码和安卓 Locale 还在用的旧代码都认
         assertEquals(AppLanguage.Indonesian, of("id-ID"))
         assertEquals(AppLanguage.Indonesian, of("in-ID"))
     }
@@ -187,10 +187,10 @@ class StringResourcesTest {
     @Test
     fun spokenTagKeepsSystemLanguageWhenFollowingSystem() {
         val hebrew = Locale.forLanguageTag("he-IL")
-        // The label given to it in the selected language as usual
+        // 选定语言照旧给它的标签
         assertEquals("en", AppLanguage.spokenTag(AppLanguage.English, hebrew))
         assertEquals("zh-Hans", AppLanguage.spokenTag(AppLanguage.SimplifiedChinese, hebrew))
-        // Directly using system language when following the system: no translation in Hebrew interface, but talking tags remain Hebrew and no longer fall back to English
+        // 跟随系统时直接用系统语言:希伯来语界面没有译文,但说话标签仍是希伯来语,不再落回英语
         assertEquals("he-IL", AppLanguage.spokenTag(AppLanguage.System, hebrew))
         assertEquals("en-US", AppLanguage.spokenTag(AppLanguage.System, Locale.forLanguageTag("en-US")))
     }

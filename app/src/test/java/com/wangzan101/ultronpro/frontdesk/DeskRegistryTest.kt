@@ -35,7 +35,7 @@ class DeskRegistryTest {
     private class FakePort : DeskTaskPort {
         val states = HashMap<String, MutableStateFlow<TaskState>>()
         override fun dispatch(words: String, note: String, parentConversation: String, resultOf: String?): DispatchOutcome {
-            states["new"] = MutableStateFlow(TaskState.Running(1, "Start"))
+            states["new"] = MutableStateFlow(TaskState.Running(1, "开始"))
             return DispatchOutcome.Started("new")
         }
         override fun state(taskId: String): StateFlow<TaskState>? = states[taskId]
@@ -51,58 +51,58 @@ class DeskRegistryTest {
 
     @Test fun registryRestoresFromTurns() {
         val store = ConversationStore(tmp.newFolder())
-        store.append("p", Turn("Check the weather for me", "Okay, backstage", "desk", deskTasks = listOf("c1")))
-        store.append("c1", Turn("Find out what weather is in the sky", "Clear", "succeeded"))
+        store.append("p", Turn("帮我查天气", "好,交给后台了", "desk", deskTasks = listOf("c1")))
+        store.append("c1", Turn("查明天上海的天气", "晴", "succeeded"))
         store.setDeskParent("c1", "p")
-        val port = FakePort().apply { states["c1"] = MutableStateFlow(TaskState.Succeeded("Clear")) }
+        val port = FakePort().apply { states["c1"] = MutableStateFlow(TaskState.Succeeded("晴")) }
         val registry = DeskRegistry(store, port, NoSink, { null })
 
         val desk = registry.desk("p")
         assertSame(desk, registry.desk("p"))
         val view = desk.active.value.single()
         assertEquals("c1", view.taskId)
-        assertEquals("Find out what weather is in the sky", view.title)
+        assertEquals("查明天上海的天气", view.title)
         assertEquals(DeskTaskPhase.Done, view.state)
     }
 
     @Test fun executorDispatchIsTrackedByTheDesk() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val registry = DeskRegistry(store, FakePort(), NoSink, { null })
-        val result = registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", "Check the weather") })
+        val result = registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", "查天气") })
         assertEquals("started", result["status"].toString().trim('"'))
         assertEquals(listOf("new"), registry.desk("p").active.value.map { it.taskId })
     }
 
     @Test fun backgroundCarriesBoardAndMemory() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
-        val registry = DeskRegistry(store, FakePort(), NoSink, { "- Likes to lean against the window" })
-        registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", "Tickets") })
-        val text = registry.background("p").render("Tickets")!!
-        assertTrue(text.contains("Tickets"))
-        assertTrue(text.contains("Likes to lean against the window"))
+        val registry = DeskRegistry(store, FakePort(), NoSink, { "- 喜欢靠窗" })
+        registry.executor("p", AnyWords).execute(DeskTools.DISPATCH, buildJsonObject { put("words", "订票") })
+        val text = registry.background("p").render("订票")!!
+        assertTrue(text.contains("订票"))
+        assertTrue(text.contains("喜欢靠窗"))
     }
 
-    // There's a user's little application in the background of the front desk
+    // 前台的背景里有用户的小应用(E3),按用户这句话去要
     @Test fun backgroundCarriesTheUsersMiniApps() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val said = mutableListOf<String>()
-        val registry = DeskRegistry(store, FakePort(), NoSink, { null }, miniApps = { said += it; "• To be used in the collection of expenses" })
-        val text = registry.background("p").render("Lunch spent 32")!!
-        assertTrue(text, text.endsWith("${com.wangzan101.ultronpro.core.frontdesk.DeskBackground.miniAppsHeading()}\nAccount books · For spending"))
-        assertEquals(listOf("Lunch spent 32"), said)
+        val registry = DeskRegistry(store, FakePort(), NoSink, { null }, miniApps = { said += it; "账本 · 记花销时用" })
+        val text = registry.background("p").render("午饭花了 32 块")!!
+        assertTrue(text, text.endsWith("${com.wangzan101.ultronpro.core.frontdesk.DeskBackground.miniAppsHeading()}\n账本 · 记花销时用"))
+        assertEquals(listOf("午饭花了 32 块"), said)
     }
 
-    // After the session is deleted, its front desk is also closed, and a new front desk comes with the same number.
+    // 会话删掉后它的前台也收掉,同一个编号再来是新的前台。
     @Test fun deletedConversationDropsItsDesk() {
         val store = ConversationStore(tmp.newFolder())
         val registry = DeskRegistry(store, FakePort(), NoSink, { null })
         val desk = registry.desk("p")
-        store.append("p", Turn("Hello?", "Yes", "desk"))
+        store.append("p", Turn("在吗", "在", "desk"))
         registry.forget("p")
         assertNotSame(desk, registry.desk("p"))
     }
 
-    // This line is only shown when a user has copied a file previously sent into a sub-session and listed it individually (sandbox paths and bytes).
+    // 用户早先发过的文件复制进子会话后逐个列出来(沙箱路径和字节数),说明里才有这一行。
     @Test fun carriedInboxFilesAreListedWithSizes() = runBlocking {
         assumeTrue("JVM gate requires Unix file attributes", tmp.root.toPath().fileSystem.supportedFileAttributeViews().contains("unix"))
         val dirs = SandboxDirs(tmp.newFolder("sandbox"), tmp.newFolder("tmp"), tmp.newFolder("lib"), JVM_GATE, SandboxTree())
@@ -120,7 +120,7 @@ class DeskRegistryTest {
         assertEquals("BB", File(child, "inbox/notes/b.txt").readText())
     }
 
-    // Sources and targets are analysed to the same workspace: the document is already in place, not copied, and listed as such.
+    // 源和目标解析到同一个工作区时:文件本来就在,不复制,照样列出来。
     @Test fun sharedWorkspaceListsExistingInboxFiles() = runBlocking {
         assumeTrue("JVM gate requires Unix file attributes", tmp.root.toPath().fileSystem.supportedFileAttributeViews().contains("unix"))
         val dirs = SandboxDirs(tmp.newFolder("sandbox"), tmp.newFolder("tmp"), tmp.newFolder("lib"), JVM_GATE, SandboxTree())

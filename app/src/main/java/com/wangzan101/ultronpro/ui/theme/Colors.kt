@@ -195,10 +195,10 @@ fun palette(dark: Boolean, accent: ThemeAccent): UltronProColors {
  */
 fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
     ThemeAccent.Blue -> (if (dark) DarkColors else LightColors).let { it.accent to it.onAccent }
-    ThemeAccent.Indigo -> Color(if (dark) 0xFF7D7AFF else 0xFF5856D6) to Color.White
-    ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF9B3FD9) to Color.White
-    ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFE0306A) to Color.White
-    ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF0A8F8A) to Color.White
+    ThemeAccent.Indigo -> Color(if (dark) 0xFF7D7AFF else 0xFF4F4DCB) to Color.White
+    ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF8938C1) to Color.White
+    ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFB72756) to Color.White
+    ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF076C68) to Color.White
     // The graphite beneath the dark color is light gray, with dark characters on top
     ThemeAccent.Graphite -> if (dark) Color(0xFFE5E5EA) to Color(0xFF1C1C1E) else Color(0xFF3A3A3C) to Color.White
 }

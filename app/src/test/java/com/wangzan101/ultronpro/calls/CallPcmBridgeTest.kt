@@ -60,7 +60,7 @@ class CallPcmBridgeTest {
             .code(101).message("Switching Protocols").build())
         fun receiveFrame(frame: String) = session.listener.onMessage(socket, frame)
         fun callerTurn(id: String) = receiveFrame("""{"type":"conversation.item.input_audio_transcription.started","item_id":"$id"}""")
-        fun finishCallerTurn(id: String) = receiveFrame(""""type": "conversation.item.input_audio_transcription.completed", "item_id": "$id", "transcript": "One more question"""")
+        fun finishCallerTurn(id: String) = receiveFrame("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"$id","transcript":"还有一个问题"}""")
         fun reply(id: String, delta: String) {
             receiveFrame("""{"type":"response.output_audio.started","response_id":"$id"}""")
             receiveFrame("""{"type":"response.output_audio.delta","response_id":"$id","delta":"$delta"}""")
@@ -163,7 +163,7 @@ class CallPcmBridgeTest {
             withTimeout(4_000L) {
                 events.send(VolcRealtimeEvent.Audio(ByteArray(48_000))) // 1 s at 24 kHz
                 assertEquals(1_000L, reported.receive())
-                // You don't report when the play head is not fresh (or not matched by a number)
+                // 播放头不新鲜(或段号对不上)时不报
                 played.set(null)
                 delay(300)
                 while (reported.tryReceive().isSuccess) Unit
@@ -201,7 +201,7 @@ class CallPcmBridgeTest {
             bridge.run(session, "", counters = null,
                 onTranscript = { role, text ->
                     if (role == "caller") history += text
-                    if (text == "Late first sentence") lateArchived.complete(Unit)
+                    if (text == "迟到的第一句") lateArchived.complete(Unit)
                 },
                 onFinalTranscript = { role, text -> if (role == "caller") liveFinals += text },
                 awaitFarewellDrain = { queryStarted.complete(Unit); queryAnswer.await() },
@@ -210,14 +210,14 @@ class CallPcmBridgeTest {
         try {
             if (knownPrior) receive("""{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""")
             receive("""{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""")
-            receive(""""type": "conversation.item.input_audio_transcription.completed", "item_id": "u2", "transcript": "Thank you, bye"""")
+            receive("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2","transcript":"谢谢，再见"}""")
             receive("""{"type":"response.output_audio.started","response_id":"reply2"}""")
             receive("""{"type":"response.output_audio.delta","response_id":"reply2","delta":"AQI="}""")
-            receive(""""type": "response.output_text.delta", "response_id": "reply2", "delta": "Okay, bye"""")
+            receive("""{"type":"response.output_text.delta","response_id":"reply2","delta":"好的，再见"}""")
             receive("""{"type":"response.output_text.done","response_id":"reply2"}""")
             receive("""{"type":"response.output_audio.done","response_id":"reply2"}""")
             if (!knownPrior) withTimeout(3_000L) { queryStarted.await() }
-            receive(""""type": "conversation.item.input_audio_transcription.completed", "item_id": "u1", "transcript": "The first time you're late"""")
+            receive("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"迟到的第一句"}""")
             withTimeout(3_000L) { lateArchived.await() }
             kotlinx.coroutines.yield()
             if (knownPrior) {
@@ -229,7 +229,7 @@ class CallPcmBridgeTest {
                 withTimeout(3_000L) { running.join() }
                 assertTrue(committed)
             }
-            assertEquals(listOf("Thank you. Bye", "Late first sentence"), history)
+            assertEquals(listOf("谢谢，再见", "迟到的第一句"), history)
             assertEquals(history, liveFinals)
         } finally {
             running.cancelAndJoin()
@@ -359,10 +359,10 @@ class CallPcmBridgeTest {
     @Test fun `a silent opener does not mistake absent playback for a dead bridge`() {
         assertFalse(callAudioHasStarted("", downBytes = 0, upBytes = 0))
         assertTrue(callAudioHasStarted("", downBytes = 640, upBytes = 0))
-        assertFalse(callAudioHasStarted("Introductory remarks", downBytes = 640, upBytes = 0))
-        assertTrue(callAudioHasStarted("Introductory remarks", downBytes = 640, upBytes = 960))
-        // The other side spoke first, the opening statement was still pending: it's all right to hear the other side
-        assertTrue(callAudioHasStarted("Introductory remarks", downBytes = 640, upBytes = 0, heardOther = true))
+        assertFalse(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0))
+        assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 960))
+        // 对方先说了话、开场白还没出声:已经听到对方,也算通了
+        assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0, heardOther = true))
     }
 
     private class BlockingCapture : InputStream() {

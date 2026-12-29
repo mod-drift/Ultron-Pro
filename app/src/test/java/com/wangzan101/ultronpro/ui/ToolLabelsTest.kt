@@ -16,7 +16,7 @@ import org.junit.Test
 class ToolLabelsTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** Each tool with a declared label gets the interface text according to the code (action/tool name). The Chinese and declaration are verbatim; there is another copy in English. */
+    /** 每个声明了 label 的工具都按码(动作/工具名)取到界面文字,中文和声明一字不差;英文另有一份。 */
     @Test
     fun everyDeclaredLabelIsLocalized() {
         val tools = knownTools()
@@ -35,11 +35,11 @@ class ToolLabelsTest {
         assertEquals("Copy device file", labels.label("copy_device_file"))
     }
 
-    /** Search without relying on the original Chinese text: If the declared label has a different word, the interface will still output the translation according to the code; only the declared label or tool name will be displayed for unrecognizable tools. */
+    /** 不靠中文原文查:声明的 label 换了字,界面照样按码出译文;认不得的工具才显示声明的 label 或工具名。 */
     @Test
     fun toolWithoutDeclaredLabelIsLocalizedByName() {
         val labels = ToolLabels(knownTools())
-        assertEquals("Send it to my channel", labels.label("channel_send_owner"))
+        assertEquals("发送到我的渠道", labels.label("channel_send_owner"))
         assertEquals("unknown_tool_name", labels.label("unknown_tool_name"))
         val renamed = object : ToolInfo {
             override val name = "phone_tap"
@@ -47,7 +47,7 @@ class ToolLabelsTest {
             override val capability: String? = null
             override val batchable = true
             override val routable = true
-            override val label = "Click on changed words"
+            override val label = "改过字的点击"
         }
         val plugin = object : ToolInfo {
             override val name = "plugin_x"
@@ -55,17 +55,17 @@ class ToolLabelsTest {
             override val capability = "plugin"
             override val batchable = false
             override val routable = false
-            override val label = "Plug in your own story"
+            override val label = "插件自己的说法"
         }
         val custom = ToolLabels(ToolIndex(listOf(renamed, plugin)))
-        assertEquals("Plug in your own story", custom.label("plugin_x"))
+        assertEquals("插件自己的说法", custom.label("plugin_x"))
         UiText.source = ResFileTexts.english
         assertEquals("Send to my chat", labels.label("channel_send_owner"))
         assertEquals("Tap", custom.label("phone_tap"))
         assertEquals("Wait for page change", labels.label("web_wait_for"))
     }
 
-    /** Built-in tools that do not declare a label will also output the interface text according to the code, and the tool name will not be exposed in the step list and running process; plug-in tools have their own labels and are not included in this list. */
+    /** 没声明 label 的内置工具也按码出界面文字,步骤列表和运行过程里不露出工具名;插件工具带自己的 label,不在此列。 */
     @Test
     fun builtInToolsWithoutDeclaredLabelAreLocalized() {
         val tools = knownTools()
@@ -85,7 +85,7 @@ class ToolLabelsTest {
         }
     }
 
-    /** Create ToolLabels without creating a tool statement (just hold it as a backup when starting or opening a dialog); it is created only when the tool name is called for the first time, and only once. */
+    /** 建 ToolLabels 不建工具声明(启动、打开对话时只是拿着备用);第一次叫出工具名时才建,且只建一次。 */
     @Test
     fun toolDeclarationsAreBuiltOnFirstLabelOnly() {
         var built = 0

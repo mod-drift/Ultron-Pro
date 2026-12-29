@@ -6,8 +6,8 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * The entire description of the "Current Computer" page copied to the computer by AI (`mcp_cli_install_prompt` installation guide) is shown to the computer by Agent in interface; translations are available in every non-English language. The number of entries and placeholders are correct, and the number of places are not available
- * When the content is the original English sentence, [StringResourcesTest] cannot be found, and the four language directories have English.
+ * 「连接电脑」页「复制给电脑上的 AI」复制出去的整段说明(`mcp_cli_install_prompt` 安装引导)是给电脑上的 Agent 看的,按界面语言出;在每种非英语语言里都要有译文。条目数和占位符都对得上、
+ * 内容却是英文原句的时候,[StringResourcesTest] 查不出来,4 个语言目录曾留着英文。
  */
 class McpInstructionsTranslationTest {
     private val names = listOf("mcp_cli_install_prompt")
@@ -23,7 +23,7 @@ class McpInstructionsTranslationTest {
         "values-tr" to Locale.forLanguageTag("tr"),
         "values-ar" to Locale.forLanguageTag("ar"),
         "values-fa" to Locale.forLanguageTag("fa"),
-        // Indonesian resource folders follow the old Andre's language code in
+        // 印尼语的资源文件夹沿用安卓的旧语言代码 in
         "values-in" to Locale.forLanguageTag("id"),
         "values-vi" to Locale.forLanguageTag("vi"),
     )

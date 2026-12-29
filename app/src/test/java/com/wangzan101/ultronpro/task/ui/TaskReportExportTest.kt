@@ -9,17 +9,17 @@ import javax.xml.parsers.DocumentBuilderFactory
 import com.wangzan101.ultronpro.settings.ui.models.use
 
 class TaskReportExportTest {
-    private val report = TaskReport(TimelineHeader("Query <Tickets.> & Time", emptyList(), "Completed", verdict = "", duration = "2 min", modelCalls = 1),
-        "## Result\n\n**Minimum fare: **302 Dollars.**Normal Bold**\n\n| Car number | Tickets |\n| --- | --- |\n| G6042 | ¥302 |\n\n- Chinese items\n- Second\n\n[Source](https://example.com/?a=1&b=2)\n\n```\na < b && c\nline2\n```", emptyList())
+    private val report = TaskReport(TimelineHeader("查询 <车票> & 时间", emptyList(), "已完成", verdict = "", duration = "2 分钟", modelCalls = 1),
+        "## 结果\n\n**最低票价： **302 元。**正常粗体**\n\n| 车次 | 票价 |\n| --- | --- |\n| G6042 | ¥302 |\n\n- 中文项目\n- 第二项\n\n[来源](https://example.com/?a=1&b=2)\n\n```\na < b && c\nline2\n```", emptyList())
 
     @Test fun markdownAndPlainTextKeepFullAnswerAndUnicode() {
         val md = ByteArrayOutputStream().also { TaskReportExport.write(report, TaskReportExport.Format.Markdown, it) }.toString("UTF-8")
         assertTrue(md.contains("| **G6042** | **¥302** |"))
-        assertTrue(md.contains("**Minimum fare:** **302 Dollar**"))
-        assertTrue(md.contains("** normal bold text **"))
+        assertTrue(md.contains("**最低票价：** **302 元**"))
+        assertTrue(md.contains("**正常粗体**"))
         val txt = ByteArrayOutputStream().also { TaskReportExport.write(report, TaskReportExport.Format.Text, it) }.toString("UTF-8")
         assertTrue(txt.contains("G6042\t¥302"))
-        assertTrue(txt.contains("Chinese items")); assertFalse(txt.contains("**"))
+        assertTrue(txt.contains("中文项目")); assertFalse(txt.contains("**"))
         assertTrue(txt.contains("a < b && c\nline2"))
     }
 
@@ -34,8 +34,8 @@ class TaskReportExportTest {
         parts.forEach { (_, bytes) -> factory.newDocumentBuilder().parse(ByteArrayInputStream(bytes)) }
         val document = factory.newDocumentBuilder().parse(ByteArrayInputStream(parts.getValue("word/document.xml")))
         val text = document.documentElement.textContent
-        assertTrue(text.contains("Query <Tickets.> & Time"))
-        assertTrue(text.contains("Chinese items")); assertTrue(text.contains("https://example.com/?a=1&b=2"))
+        assertTrue(text.contains("查询 <车票> & 时间"))
+        assertTrue(text.contains("中文项目")); assertTrue(text.contains("https://example.com/?a=1&b=2"))
         val ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
         assertEquals(1, document.getElementsByTagNameNS(ns, "tbl").length)
         assertTrue(document.getElementsByTagNameNS(ns, "b").length > 0)
@@ -43,34 +43,34 @@ class TaskReportExportTest {
     }
     @Test fun copiedPlainTextKeepsHeaderAndAnswerWithoutMarkup() {
         val text = TaskReportExport.text(report)
-        assertTrue(text.startsWith("Query <Tickets.> & Time"))
-        assertTrue(text.contains("Completed . 2 minutes"))
+        assertTrue(text.startsWith("查询 <车票> & 时间"))
+        assertTrue(text.contains("已完成 · 2 分钟"))
         assertTrue(text.contains("G6042"))
-        assertTrue(text.contains("Chinese items"))
+        assertTrue(text.contains("中文项目"))
         assertFalse(text.contains("**"))
         assertFalse(text.contains("## "))
     }
 
     @Test fun literalMarkdownInsideCodeIsNeverRewritten() {
-        val source = "`**As it stands: **`\n\n```text\n**As it stands: **\n```"
+        val source = "`**原样： **`\n\n```text\n**原样： **\n```"
         assertEquals(source, TaskReportExport.displayMarkdown(source))
     }
 
     @Test fun requestedFactsAreEmphasizedWithoutChangingLinksOrExistingBold() {
-        val source = "** Conclusions: ** First Priority G6042, 12 November 18:18, ¥302"
-        val display = TaskReportExport.displayMarkdown(source, "Get me the lowest-priced ticket. Tell me when to leave")
-        assertTrue(display.contains("** Conclusion: ** Priority **G6042**T"))
-        assertTrue(display.contains("**11Month12Day** **18:18**，**¥302**"))
+        val source = "**结论：**优先 G6042，11月12日 18:18，¥302。[链接](https://example.com/18:18)"
+        val display = TaskReportExport.displayMarkdown(source, "找最低价车票，告诉我出发时间")
+        assertTrue(display.contains("**结论：** 优先 **G6042**"))
+        assertTrue(display.contains("**11月12日** **18:18**，**¥302**"))
         assertTrue(display.contains("https://example.com/18:18"))
         assertFalse(display.contains("****"))
     }
 
 
-    /** The goal of copying, sharing, and saving files and taking out the App is to remove the mark of the original word: small application page value. */
+    /** 复制、分享、存文件拿出 App 的目标是原字:小应用页面值的标记去掉。 */
     @Test fun exportedGoalDropsPageValueMarks() {
-        val asked = report.copy(header = report.header.copy(goal = "Cha " + com.wangzan101.ultronpro.core.miniapp.PageValues.mark("Milk")))
+        val asked = report.copy(header = report.header.copy(goal = "查 " + com.wangzan101.ultronpro.core.miniapp.PageValues.mark("牛奶")))
         val md = TaskReportExport.markdown(asked)
-        assertTrue(md.startsWith("# Check, milk \n"))
+        assertTrue(md.startsWith("# 查 牛奶\n"))
         assertFalse(md.any { it == com.wangzan101.ultronpro.core.miniapp.PageValues.OPEN || it == com.wangzan101.ultronpro.core.miniapp.PageValues.CLOSE })
     }
 }

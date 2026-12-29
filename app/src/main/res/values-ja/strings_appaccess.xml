@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="appaccess_title">App access</string>
-    <string name="appaccess_intro">Choose which apps ULTRON-PRO can open and operate.</string>
-    <string name="appaccess_unavailable">App access settings can’t be read, so every app is allowed for now. Reset to set them up again.</string>
-    <string name="appaccess_reset">Reset app access</string>
-    <string name="appaccess_search">Search apps</string>
-    <string name="appaccess_blocked">Blocked</string>
-    <string name="appaccess_revoke_share">Revoke screen sharing for %1$s</string>
+    <string name="appaccess_title">アプリのアクセス</string>
+    <string name="appaccess_intro">ULTRON-PRO が開いて操作できるアプリを選びます。</string>
+    <string name="appaccess_unavailable">アプリのアクセス設定を読み取れないため、今はすべてのアプリを許可しています。リセットすると設定し直せます。</string>
+    <string name="appaccess_reset">アプリのアクセスをリセット</string>
+    <string name="appaccess_search">アプリを検索</string>
+    <string name="appaccess_blocked">ブロック中</string>
+    <string name="appaccess_revoke_share">%1$s の画面共有を取り消す</string>
 
 
 
 
-    <string name="appaccess_error_save">Couldn’t save</string>
-    <string name="appaccess_error_load">Couldn’t read the app list</string>
+    <string name="appaccess_error_save">保存できませんでした</string>
+    <string name="appaccess_error_load">アプリ一覧を読み取れませんでした</string>
 
 
-    <string name="appaccess_share_title">Share the screen of %1$s</string>
-    <string name="appaccess_share_body">This app is blocked. Screen sharing lets you share it on purpose; automatic reading and operation stay blocked.</string>
-    <string name="appaccess_share_allow">Allow screen sharing only</string>
-    <string name="appaccess_share_unblock">Remove from blocked</string>
-    <string name="appaccess_share_cancel">Cancel sharing</string>
-    <string name="appaccess_share_expired">Screen sharing permission expired. Take a new screenshot.</string>
+    <string name="appaccess_share_title">%1$s の画面を共有</string>
+    <string name="appaccess_share_body">このアプリはブロックされています。画面共有を使うと、あなたの意思でこのアプリを共有できます。自動での読み取りと操作はブロックされたままです。</string>
+    <string name="appaccess_share_allow">画面共有だけを許可</string>
+    <string name="appaccess_share_unblock">ブロックを解除</string>
+    <string name="appaccess_share_cancel">共有をやめる</string>
+    <string name="appaccess_share_expired">画面共有の権限の期限が切れました。もう一度スクリーンショットを撮ってください。</string>
 
-    <string name="appaccess_unavailable_title">App access unavailable</string>
-    <string name="appaccess_loading">Loading apps…</string>
-    <string name="appaccess_empty_search">No matching apps</string>
-    <string name="appaccess_clear_search">Clear search</string>
-    <string name="appaccess_empty_apps">No launchable apps found</string>
-    <string name="appaccess_all_apps">All apps</string>
-    <string name="appaccess_blocked_count">%1$d blocked</string>
+    <string name="appaccess_unavailable_title">アプリのアクセス設定を利用できません</string>
+    <string name="appaccess_loading">アプリを読み込み中…</string>
+    <string name="appaccess_empty_search">一致するアプリはありません</string>
+    <string name="appaccess_clear_search">検索をクリア</string>
+    <string name="appaccess_empty_apps">起動できるアプリが見つかりません</string>
+    <string name="appaccess_all_apps">すべてのアプリ</string>
+    <string name="appaccess_blocked_count">%1$d 個を無効化</string>
 </resources>

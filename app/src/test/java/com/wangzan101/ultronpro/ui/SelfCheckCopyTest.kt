@@ -20,7 +20,7 @@ class SelfCheckCopyTest {
 
     private val jargon = listOf("shell", "Binder", "uid", "adb", "SDK", "ABI")
 
-    /** The report uses the same set of dissensitisations: IP, port, mailbox, and proofed values. */
+    /** 报告走「复制诊断信息」同一套脱敏:IP、端口、邮箱、像凭据的值都不出现。 */
     @Test
     fun reportIsSanitizedLikeDiagnostics() {
         val facts = DeviceFacts("Acme", "Phone 7", "14", 34, listOf("arm64-v8a"), 8L shl 30, 1080, 2400, true, "0.1.21", "abc1234")
@@ -38,13 +38,13 @@ class SelfCheckCopyTest {
         assertTrue(text.contains("3 helper: FAIL — connect <ip> failed"))
     }
 
-    /** The key was rejected by the system (#1107): The sentence in item 7 clearly states the reason (lack of permission to inject the key), and then attaches which switch to change in the developer options; no jargon. */
+    /** 按键被系统拒绝(#1107):第 7 项那一句说清原因(缺注入按键的权限),再附开发者选项里改哪个开关;不写行话。 */
     @Test
     fun keyInjectDeniedSaysWhyAndWhereToFixIt() {
         val line = SelfCheckCopy.line(CheckResult(SelfCheck.ACTIONS, CheckStatus.Fail, "back failed", Advice.KeyInjectDenied))
-        assertTrue(line, line.contains("No permission to inject keys"))
-        // The unit tests can't read the machine
-        assertTrue(line, line.contains("Developer Options"))
+        assertTrue(line, line.contains("没有注入按键的权限"))
+        // 单元测试里读不到机型,走通用说法
+        assertTrue(line, line.contains("开发者选项"))
         jargon.forEach { assertFalse("「$it」 in: $line", line.contains(it, ignoreCase = true)) }
     }
 }

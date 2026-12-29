@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Which conversation to send the screenshot preview to, and what to call it in the list if it has a screen. */
+/** 截屏预览发进哪个对话、带屏幕的话在列表里怎么称呼。 */
 class ScreenSendTest {
     @get:Rule val texts = ChineseTexts()
 
@@ -17,14 +17,14 @@ class ScreenSendTest {
 
     @Test fun screenGoesToTheConversationTheCardShows() {
         val running = run("a", "c1", TaskState.Running(1, ""), CapsuleKind.Running, onScreen = true)
-        val done = run("b", "c2", TaskState.Succeeded("Okay"), CapsuleKind.Done)
+        val done = run("b", "c2", TaskState.Succeeded("好"), CapsuleKind.Done)
         assertEquals("c1", CapsuleCards.conversationOf(CapsuleCards.of(listOf(running), null)!!))
         assertEquals("c2", CapsuleCards.conversationOf(CapsuleCards.of(listOf(done), null)!!))
-        // Free card: follow-up on the recent conversation; new caller when new conversation is selected
+        // 空闲卡片:接着最近的对话;选了新对话时由调用方新开
         assertEquals("c9", CapsuleCards.conversationOf(CardView.Chat("c9", title = "t")))
         assertNull(CapsuleCards.conversationOf(CardView.Chat("c9", fresh = true)))
         assertNull(CapsuleCards.conversationOf(CardView.Chat(null)))
-        // The card was just the one that was in the front line, and the screen was sent to the conversation
+        // 好几件事时卡片只说排在最前的那件,屏幕发给它所在的对话
         val several = CapsuleCards.of(listOf(running, done))!!
         assertEquals(CardInputKind.Steer, CapsuleCards.input(several)?.kind)
         assertEquals("c1", CapsuleCards.conversationOf(several))
@@ -33,14 +33,14 @@ class ScreenSendTest {
     @Test fun inputKindDecidesHowTheScreenIsSent() {
         val running = run("a", "c1", TaskState.Running(1, ""), CapsuleKind.Running, onScreen = true)
         assertEquals(CardInputKind.Steer, CapsuleCards.input(CapsuleCards.of(listOf(running), null)!!)!!.kind)
-        val asking = run("b", "c2", TaskState.WaitingInput("Remember?", listOf("Remember", "No, I'm fine")), CapsuleKind.NeedAnswer)
+        val asking = run("b", "c2", TaskState.WaitingInput("记一笔吗?", listOf("记一笔", "不用")), CapsuleKind.NeedAnswer)
         assertEquals(CardInputKind.Answer, CapsuleCards.input(CapsuleCards.of(listOf(asking), null)!!)!!.kind)
         assertEquals(CardInputKind.Start, CapsuleCards.input(CardView.Chat(null))!!.kind)
     }
 
     @Test fun plainTitles() {
-        assertEquals("Is there a pit in third?", ScreenCopy.plain("[[screen:s1]] Is there a pit in \n3?"))
+        assertEquals("第三条有没有坑?", ScreenCopy.plain("[[screen:s1]]\n第三条有没有坑?"))
         assertEquals(ScreenCopy.TAG, ScreenCopy.plain("[[screen:s1]]"))
-        assertEquals("A normal sentence", ScreenCopy.plain("A normal sentence"))
+        assertEquals("普通的一句话", ScreenCopy.plain("普通的一句话"))
     }
 }

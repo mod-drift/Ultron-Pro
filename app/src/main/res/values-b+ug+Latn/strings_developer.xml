@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dev_deep_links">Open the target page directly</string>
-    <string name="dev_deep_links_sub">Jump straight there via a link</string>
-    <string name="dev_grounding">Vision grounding verified</string>
-    <string name="dev_grounding_sub">Turn on once vision model %1$s has been tested to locate things accurately; when off, the positions it marks need other evidence before ULTRON-PRO taps them.</string>
-    <string name="dev_experiments">Experiments</string>
-    <string name="dev_run_log">Run records</string>
-    <string name="dev_tools">Tools</string>
-    <string name="dev_device_files">Import device files</string>
-    <string name="dev_autonomy">Autonomous mode</string>
-    <string name="dev_autonomy_sub">When on, ULTRON-PRO doesn\'t ask before paying, calling, or uninstalling and resetting apps</string>
+    <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
+    <string name="dev_deep_links">Baridighan betni biwasite ëchish</string>
+    <string name="dev_deep_links_sub">Ulanma arqiliq biwasite baridu, qewetmu qewet chëkish kërek emes</string>
+    <string name="dev_grounding">Resimge qarap orun belgilesh delillendi</string>
+    <string name="dev_grounding_sub">Resim körüsh modëli %1$s ning toghra ramkilaydighanliqi emeliy sinalghandin këyin ëching; taqaq bolghanda, u ramkilighan orun bashqa ispat bolghandila andin chëkilidu.</string>
+    <string name="dev_experiments">Tejribe</string>
+    <string name="dev_run_log">Ijra xatirisi</string>
+    <string name="dev_tools">Qorallar</string>
+    <string name="dev_device_files">Tëlëfon höjjetlirini ekirish</string>
+    <string name="dev_autonomy">Özlükidin ishlesh haliti</string>
+    <string name="dev_autonomy_sub">Ochuq bolsa, ULTRON-PRO pul tölesh, tëlëfon qilish, epni öchürüsh yaki eslige qayturushtin burunmu sorimaydu</string>
 </resources>

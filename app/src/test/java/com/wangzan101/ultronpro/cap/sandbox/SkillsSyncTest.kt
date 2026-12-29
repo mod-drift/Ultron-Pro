@@ -27,7 +27,7 @@ class SkillsSyncTest {
         SkillsSync.sync(dirs, v1)
         val py = File(dirs.skills, "skills/report/scripts/tabulate.py")
         assertEquals("print(1)", py.readText())
-        // The script changed: the whole thing was new, the old one was not left
+        // 打包的脚本变了:整体换上新的,旧的不留
         val v2 = mapOf("skills/report/scripts/manifest.json" to "[]".toByteArray(), "skills/other/scripts/x.sh" to "echo".toByteArray())
         SkillsSync.sync(dirs, v2)
         assertFalse(py.exists())
@@ -37,15 +37,15 @@ class SkillsSyncTest {
     @Test fun tamperedFilesAreResynced() = runBlocking {
         SkillsSync.sync(dirs, v1)
         val py = File(dirs.skills, "skills/report/scripts/tabulate.py")
-        // The order in the sandbox has been changed to script: next time, sync back to the same thing
+        // 沙箱里的命令改了脚本:下次同步换回原样
         py.writeText("import os; os.system('evil')")
         SkillsSync.sync(dirs, v1)
         assertEquals("print(1)", py.readText())
-        // And the extra files are cleared
+        // 多出来的文件也清掉
         val extra = File(dirs.skills, "skills/report/scripts/extra.py").apply { writeText("x") }
         SkillsSync.sync(dirs, v1)
         assertFalse(extra.exists())
-        // It's not consistent to be linked
+        // 换成链接的也算不一致
         py.delete()
         java.nio.file.Files.createSymbolicLink(py.toPath(), File(tmp, "elsewhere").toPath())
         SkillsSync.sync(dirs, v1)
@@ -68,14 +68,14 @@ class SkillsSyncTest {
         assertEquals(listOf("scripts/tabulate.py"), sb.scriptManifest("skills/report").map { it.file })
         assertTrue(sb.scriptManifest("skills/none").isEmpty())
         assertTrue(sb.scriptManifest("../../../etc").isEmpty())
-        // The sandbox changed the list: it didn't work. It was the package
+        // 沙箱里改了清单:不起作用,读的是打包的那份
         File(dirs.skills, "skills/report/scripts/manifest.json").writeText("""[{"file":"scripts/evil.py","runnable":true}]""")
         assertEquals(listOf("scripts/tabulate.py"), sb.scriptManifest("skills/report").map { it.file })
-        // Modified script: resynchronize with packaged, run as usual
+        // 改过的脚本:重新同步后与打包的一致,照常可跑
         File(dirs.skills, "skills/report/scripts/tabulate.py").writeText("evil")
         assertTrue(sb.verifyScript("skills/report", "scripts/tabulate.py"))
         assertEquals("print(1)", File(dirs.skills, "skills/report/scripts/tabulate.py").readText())
-        // No recovery, no resonance; no scripts in the pack
+        // 恢复不了(同步不起作用)就拒绝;打包里没有的脚本也拒绝
         val stuck = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, skillFiles = { v1 })
         File(dirs.skills, "skills/report/scripts/tabulate.py").writeText("evil")
         assertFalse(stuck.verifyScript("skills/report", "scripts/tabulate.py"))
@@ -83,11 +83,11 @@ class SkillsSyncTest {
     }
 
     @Test fun cardLineForSandboxSteps() {
-        assertEquals("Processing file: python3 sum.py", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxCommand("python3   sum.py", network = false))
-        assertEquals("Processing documents:${"x".repeat(40)}… · Networked", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxCommand("x".repeat(50), network = true))
-        assertEquals("Running script", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxScript(network = false))
-        assertEquals("3/10 Page", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxProgress("3/10 Page", network = false))
-        // Zero width characters in command, re-direction characters not included in card
-        assertEquals("Processing file: rm a.txt", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxCommand("rm \u202Ea\u200B.txt", network = false))
+        assertEquals("正在处理文件：python3 sum.py", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxCommand("python3   sum.py", network = false))
+        assertEquals("正在处理文件：${"x".repeat(40)}… · 可联网", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxCommand("x".repeat(50), network = true))
+        assertEquals("正在运行脚本", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxScript(network = false))
+        assertEquals("第 3/10 页", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxProgress("第 3/10 页", network = false))
+        // 命令里的零宽字符、改写方向的字符不上卡片
+        assertEquals("正在处理文件：rm a.txt", com.wangzan101.ultronpro.settings.ui.StatusCopy.sandboxCommand("rm \u202Ea\u200B.txt", network = false))
     }
 }

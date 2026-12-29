@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_recording_enable">Record calls on this phone</string>
-    <string name="calls_recording_note">Off by default. Records both the other person and the AI during AI calls, stores the audio encrypted on this phone only, and never uploads it. Play or delete a recording from the call’s history entry; deleting the call deletes its recording. Many places require telling the other person before recording—make sure you’re allowed to.</string>
-    <string name="calls_recording_play">Play recording</string>
-    <string name="calls_recording_stop">Stop</string>
-    <string name="calls_recording_delete">Delete recording</string>
+    <string name="calls_recording_enable">Записывать звонки на этом телефоне</string>
+    <string name="calls_recording_note">По умолчанию выключено. Во время звонков с ИИ записываются собеседник и ИИ; запись хранится в зашифрованном виде только на этом телефоне и никуда не загружается. Воспроизвести или удалить запись можно в истории звонка; при удалении звонка удаляется и запись. Во многих местах перед записью нужно предупредить собеседника — убедитесь, что вам это разрешено.</string>
+    <string name="calls_recording_play">Воспроизвести запись</string>
+    <string name="calls_recording_stop">Стоп</string>
+    <string name="calls_recording_delete">Удалить запись</string>
 </resources>

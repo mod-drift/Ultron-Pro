@@ -10,16 +10,16 @@ class PlanFailureReasonTest {
     private fun window(state: TriggerWindowState, reason: String?) =
         TriggerWindow(triggerId = "p1", dueAtMs = 1L, claimedAtMs = 1L, state = state, reason = reason)
 
-    /** The planning page displays the reason for failure (Design Draft §17 Article 2): Write down the reason for the failure and bring it with you. */
+    /** 计划页显示失败原因（设计稿 §17 第 2 条）：没成功的那一次记下了原因就带上。 */
     @Test fun failedWindowShowsItsRecordedReason() {
-        assertEquals("The model doesn't match", failedReason(window(TriggerWindowState.Failed, "The model doesn't match")))
+        assertEquals("模型没配好", failedReason(window(TriggerWindowState.Failed, "模型没配好")))
     }
 
-    /** The usual "no success" is written without a reason (or only blanks); the change of lines in the cause is a line and not high in the list. */
+    /** 没记原因（或只有空白）的照旧只写「没成功」；原因里的换行压成一行，列表里不撑高。 */
     @Test fun blankReasonsAndOtherStatesShowNoReason() {
         assertNull(failedReason(window(TriggerWindowState.Failed, null)))
         assertNull(failedReason(window(TriggerWindowState.Failed, "  \n ")))
         assertNull(failedReason(window(TriggerWindowState.Skipped, "condition_not_met")))
-        assertEquals("I can't open the page. Try it again", failedReason(window(TriggerWindowState.Failed, " The web page doesn't open the \n ")))
+        assertEquals("网页打不开 换个时间再试", failedReason(window(TriggerWindowState.Failed, " 网页打不开\n换个时间再试 ")))
     }
 }

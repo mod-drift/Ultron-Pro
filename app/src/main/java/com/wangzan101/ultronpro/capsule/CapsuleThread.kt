@@ -174,12 +174,12 @@ object CapsuleThreads {
         acts.mapNotNull { a ->
             val t = a.target?.trim().orEmpty()
             when {
-                t.startsWith(SITE_PREFIX) -> t.removePrefix(SITE_PREFIX).trim().ifEmpty { null }
+                SITE_PREFIXES.any(t::startsWith) -> SITE_PREFIXES.first { t.startsWith(it) }.let { t.removePrefix(it).trim() }.ifEmpty { null }
                 PACKAGE_NAME_RE.matches(t) -> appLabel(t)
                 else -> null
             }
         }.distinct()
 
-    /** The object on the web page in the running record is written as "website <domain name>". */
-    private const val SITE_PREFIX = "website "
+    /** The object on the web page in the running record is written as "website <domain name>"; old records may use "网站 <domain name>". */
+    private val SITE_PREFIXES = listOf("website ", "网站 ")
 }

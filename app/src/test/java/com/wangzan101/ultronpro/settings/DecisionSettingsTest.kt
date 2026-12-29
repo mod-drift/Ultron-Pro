@@ -74,7 +74,7 @@ class DecisionSettingsTest {
             config to "",
             config to "key with spaces",
             config to "key\r\nheader",
-            config to "Secrets",
+            config to "秘密",
         )
         invalid.forEach { (c, k) ->
             try { s.save(c, k); fail("Invalid configuration was accepted") } catch (_: IllegalArgumentException) { }
@@ -123,10 +123,10 @@ class DecisionSettingsTest {
         assertFalse(tmp.root.resolve("decision-model.bin.tmp").exists())
     }
 
-    /** The built decision model is surrounded by [PageValues.rendering], and the one inside is the protocol adapter. */
+    /** 建出来的决策模型外面套着 [PageValues.rendering]，里面那个才是协议适配器。 */
     private fun adapterOf(model: DecisionModel?): DecisionModel? = (model as? PageValues.RenderingDecision)?.inner
 
-    /** The small application page fills in the value of the target: the request sent to the decision model is packaged as untrusted data, without marking characters (the same caliber as the model built by ProviderStore). */
+    /** 小应用页面填进目标的值:发给决策模型的请求里包成不可信数据,没有标记字符(和 ProviderStore 建的模型同一个口径)。 */
     @Test fun decisionModelsWrapPageValuesBeforeSending() = runBlocking {
         MockWebServer().use { server ->
             val s = DecisionSettings(tmp.root, cipher, geminiKeyProvider = { "AIza-mock-key" })
@@ -141,14 +141,14 @@ class DecisionSettingsTest {
                     """{"model":"gemini-decision-1","answers":{"choice":{"type":"choice","choice":"read","probabilities":{"read":0.95,"act":0.05}}}}""",
                 ),
             )
-            val asked = "Cha " + PageValues.mark("Milk") + " Price"
+            val asked = "查 " + PageValues.mark("牛奶") + " 的价格"
             s.testModel(cfg, "").choose(
                 kotlinx.serialization.json.buildJsonObject { put("currentMessage", JsonPrimitive(asked)) },
                 "Classify", mapOf("read" to "r", "act" to "a"), null,
             )
             val body = server.takeRequest(2, TimeUnit.SECONDS)!!.body.readUtf8()
             val state = Json.parseToJsonElement(Json.parseToJsonElement(body).jsonObject["input"]!!.jsonPrimitive.content).jsonObject
-            assertEquals("Cha " + Untrusted.wrap("Milk", PageValues.SOURCE) + " Price", state["currentMessage"]!!.jsonPrimitive.content)
+            assertEquals("查 " + Untrusted.wrap("牛奶", PageValues.SOURCE) + " 的价格", state["currentMessage"]!!.jsonPrimitive.content)
             assertFalse(body, PageValues.OPEN in body || PageValues.CLOSE in body)
         }
     }

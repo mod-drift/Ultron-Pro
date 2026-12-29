@@ -17,7 +17,7 @@ import org.junit.Test
 class PairingNoticeTest {
     @get:Rule val texts = ChineseTexts()
 
-    /** The input box will not pop up until the pairing window is found; if you are still looking for it, put it quietly (it will be sent before the background is frozen); if you are not looking for it, it will not be sent. */
+    /** 找到配对窗口才弹输入框;还在找时先静静放一个(后台被冻结前就发出去),没在找时不发。 */
     @Test
     fun codeEntryPopsOnceThePairingWindowIsFoundAndWaitsQuietlyBefore() {
         assertEquals(PairingNotice.EnterCode(null, quiet = true), PairingNotice.of(BuiltinShellStatus.NotPaired, PairingDiscovery.Searching))
@@ -26,7 +26,7 @@ class PairingNoticeTest {
         assertEquals(PairingNotice.EnterCode(37001), PairingNotice.of(BuiltinShellStatus.NotPaired, PairingDiscovery.Found(37001)))
     }
 
-    /** The one that has been quietly prepared: it will be sent immediately if it is accessible (before it is frozen), and there will be no further reminders. */
+    /** 静静备好的那个:无障碍开着也马上发(要赶在冻结之前),之后不再提醒。 */
     @Test
     fun quietEntryIsPostedAtOnceAndNeverRealerts() {
         val quiet = PairingNotice.EnterCode(null, quiet = true)
@@ -45,17 +45,17 @@ class PairingNoticeTest {
     @Test
     fun pairingFailuresKeepTheInputWithHowToRetry() {
         assertEquals(
-            PairingNotice.EnterCode(5, "Bad or invalid pairing: Re-introduce new pairings with pairing devices in pairing windows and fill them in again"),
+            PairingNotice.EnterCode(5, "配对码不对或已失效：在配对窗口重新点「使用配对码配对设备」拿新的码，再填一次"),
             PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode), PairingDiscovery.Found(5)),
         )
-        // The window is closed (no matching window can be found) and the input box is kept and says the same way
+        // 窗口关了(找不到配对窗口)也留着输入框,说同样的办法
         val closed = PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.PairingWindowClosed), PairingDiscovery.Searching)
         closed as PairingNotice.EnterCode
         assertNull(closed.port)
-        assertTrue(closed.error!!.endsWith("Get the new code. Fill it out again"))
-        // Could not close temporary folder: %s
+        assertTrue(closed.error!!.endsWith("拿新的码，再填一次"))
+        // 配对之后的失败请用户回 Mika
         assertEquals(
-            PairingNotice.Problem("It's connected, but it's not ready"),
+            PairingNotice.Problem("连上了，但没能准备好"),
             PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.HelperStartFailed), PairingDiscovery.Found(5)),
         )
     }
@@ -68,26 +68,26 @@ class PairingNoticeTest {
         assertEquals(retry.copy(port = 38000), PairingNotice.of(failure, PairingDiscovery.Found(38000)))
     }
 
-    /** Pairing failure: The guide page allows the user to re-pair. After finding the pairing window, the input box is the same as when not paired. When still looking, the user is still asked to return to ULTRON-PRO. */
+    /** 配对失效:引导页让用户重新配对,找到配对窗口后和没配对时一样给输入框,还在找时一样先静静备好;没在找时照旧请用户回 Mika。 */
     @Test
     fun revokedPairingGetsTheInputOnceThePairingWindowIsFound() {
         val revoked = BuiltinShellStatus.Failed(BuiltinShellFailure.AuthorizationRevoked)
         assertEquals(PairingNotice.EnterCode(37001), PairingNotice.of(revoked, PairingDiscovery.Found(37001)))
         assertEquals(PairingNotice.EnterCode(null, quiet = true), PairingNotice.of(revoked, PairingDiscovery.Searching))
-        assertEquals(PairingNotice.Problem("The match is broken"), PairingNotice.of(revoked, PairingDiscovery.Idle))
-        // The assistant who started with the USB command stopped: looking for a pair window and not giving input frames
+        assertEquals(PairingNotice.Problem("配对失效了"), PairingNotice.of(revoked, PairingDiscovery.Idle))
+        // 用 USB 启动命令起的助手停了:在找配对窗口也不给输入框
         assertEquals(
-            PairingNotice.Problem("Cellular assistant stopped"),
+            PairingNotice.Problem("手机助手已停止"),
             PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped), PairingDiscovery.Searching),
         )
-        // The assistant who started the USB stopped running the command again, and found matching windows and did not give input frames
+        // 用 USB 启动命令起的助手停了要再运行一次命令,找到配对窗口也不给输入框
         assertEquals(
-            PairingNotice.Problem("Cellular assistant stopped"),
+            PairingNotice.Problem("手机助手已停止"),
             PairingNotice.of(BuiltinShellStatus.Failed(BuiltinShellFailure.UsbHelperStopped), PairingDiscovery.Found(37001)),
         )
     }
 
-    /** When the pairing window is found, whether to notify the input box and whether to try after reading the code without obstacles (PairingScreen.attempt) are consistent for each state. */
+    /** 找到配对窗口时,通知给不给输入框和无障碍读到码后试不试(PairingScreen.attempt)对每种状态都一致。 */
     @Test
     fun codeInputMatchesWhatAutoReadWouldTry() {
         val reading = PairingScreenReading("123456", null)
@@ -114,9 +114,9 @@ class PairingNoticeTest {
         val waits = generateSequence(0) { it + 1 }.map { PairingNotice.realertAfter(enter, it) }.takeWhile { it != null }.toList()
         assertEquals(3, waits.size)
         assertEquals(PairingNotice.MAX_REALERTS, waits.size)
-        // The longer it gets, the longer it gets
+        // 越往后隔得越久
         assertEquals(waits.filterNotNull().sorted(), waits)
-        // Reminder also after filling the bug hint; other states do not alarm
+        // 填错后的提示也会再提醒;别的状态不提醒
         assertEquals(PairingNotice.REALERT_MS[0], PairingNotice.realertAfter(PairingNotice.EnterCode(5, "x"), 0))
         listOf(PairingNotice.Working, PairingNotice.Done, PairingNotice.Problem("x")).forEach { assertNull(PairingNotice.realertAfter(it, 0)) }
     }
@@ -124,21 +124,21 @@ class PairingNoticeTest {
     @Test
     fun aSubmittedCodeShowsPairingUntilThePairingStarts() {
         val revoked = BuiltinShellStatus.Failed(BuiltinShellFailure.AuthorizationRevoked)
-        // Filled, paired, not started: not counted before the code is completed (as was the assistant when running, the state changed when the pair started)
+        // 填了码、配对还没开始:不按填码前的状态算,也不结束(助手原本在运行时也一样,配对开始后状态还会变)
         assertEquals(PairingNotice.Working to false, PairingNotice.follow(revoked, PairingDiscovery.Searching, repairing = false, submitted = true))
         assertEquals(PairingNotice.Working to false, PairingNotice.follow(BuiltinShellStatus.Running, PairingDiscovery.Searching, repairing = false, submitted = true))
-        // You're gonna have to do it as you want
-        assertEquals(PairingNotice.Problem("The match is broken") to false, PairingNotice.follow(revoked, PairingDiscovery.Idle, repairing = false, submitted = false))
+        // 没填码时照常按状态算
+        assertEquals(PairingNotice.Problem("配对失效了") to false, PairingNotice.follow(revoked, PairingDiscovery.Idle, repairing = false, submitted = false))
     }
 
     @Test
     fun followingEndsOnlyWhenRunningOutsideARepair() {
-        // The old state in operation while rematching is not good enough: no end, as silently prepared as when pairing is not
+        // 重新配对时运行中的旧状态不算配好:不结束,和没配对时一样先静静备好填码通知
         assertEquals(PairingNotice.EnterCode(null, quiet = true) to false, PairingNotice.follow(BuiltinShellStatus.Running, PairingDiscovery.Searching, repairing = true, submitted = false))
         assertEquals(PairingNotice.Done to true, PairingNotice.follow(BuiltinShellStatus.Running, PairingDiscovery.Idle, repairing = false, submitted = false))
     }
 
-    /** The order of notifications in a pairing: prepare quietly first, find the window and change it to a pop-up one, fill in the code and then pairing is completed, and the pairing is successful and completed; the two adjacent ones are different (resend after changing). */
+    /** 一次配对里通知的先后:先静静备好,找到窗口换成会弹的,填码后正在配对,配上后成功并结束;相邻两条都不一样(换了才重发)。 */
     @Test
     fun aPairingRunGoesQuietThenAlertThenWorkingThenDone() {
         val steps = listOf(
@@ -156,7 +156,7 @@ class PairingNoticeTest {
             ),
             steps,
         )
-        // The one that's going to be able to play and warn again when we find the window
+        // 找到窗口后那条是会弹、会再提醒的
         assertEquals(PairingNotice.REALERT_MS[0], PairingNotice.realertAfter(steps[1].first!!, 0))
     }
 
@@ -170,32 +170,32 @@ class PairingNoticeTest {
     fun channelKeepsWhatWorksMigratesOldOnesAndRespectsTheUser() {
         val old = PairingChannel.IDS.first()
         val new = PairingChannel.IDS.last()
-        // Old version built high enough: use it, no id
+        // 旧版本建的、够高:接着用,不换 id
         assertEquals(
             ChannelPlan.Use(old, PairingChannelHealth.Ready),
             PairingChannel.plan(listOf(ChannelSnapshot(old, NotificationManager.IMPORTANCE_HIGH, userSet = false))),
         )
-        // The old version was not built high enough and the user didn't move: replace the new id with the new id
+        // 旧版本建得不够高、用户没动过:换新 id 重建
         assertEquals(
             ChannelPlan.Create(new),
             PairingChannel.plan(listOf(ChannelSnapshot(old, NotificationManager.IMPORTANCE_DEFAULT, userSet = false))),
         )
-        // Users turn down: no change back, hint
+        // 用户自己调低:不改回去,提示
         assertEquals(
             ChannelPlan.Use(old, PairingChannelHealth.Lowered),
             PairingChannel.plan(listOf(ChannelSnapshot(old, NotificationManager.IMPORTANCE_DEFAULT, userSet = true))),
         )
-        // User off: Can't send it
+        // 用户关掉:发不出来
         assertEquals(
             ChannelPlan.Use(new, PairingChannelHealth.Off),
             PairingChannel.plan(listOf(ChannelSnapshot(new, NotificationManager.IMPORTANCE_NONE, userSet = true))),
         )
-        // The latest id is not high enough to be replaced with no update: only hints
+        // 最新的 id 也不够高、又没有更新的可换:只能提示
         assertEquals(
             ChannelPlan.Use(new, PairingChannelHealth.Lowered),
             PairingChannel.plan(listOf(ChannelSnapshot(new, NotificationManager.IMPORTANCE_LOW, userSet = false))),
         )
-        // The old ones are new
+        // 新旧都在时看新的
         assertEquals(
             ChannelPlan.Use(new, PairingChannelHealth.Ready),
             PairingChannel.plan(

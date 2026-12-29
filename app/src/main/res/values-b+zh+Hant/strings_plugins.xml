@@ -1,53 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- ULTRON-PRO product rebrand; upstream attribution and license texts remain preserved. -->
-    <string name="plugins_title">Plugins</string>
-    <string name="plugins_trust">Only install plugins you trust.</string>
-    <string name="plugins_install_sub">Pick a plugin zip</string>
-    <string name="plugins_installed">Installed</string>
-    <string name="plugins_install">Install plugin</string>
-    <string name="plugins_installing">Installing…</string>
-    <string name="plugins_enabled">Enabled</string>
-    <string name="plugins_skills">Skills</string>
-    <string name="plugins_no_skills">No skills</string>
-    <string name="plugins_permissions">Permissions</string>
-    <string name="plugins_none">None</string>
-    <string name="plugins_version">Version %1$s</string>
-    <string name="plugins_uninstall">Uninstall</string>
-    <string name="plugins_uninstall_body">Remove this plugin and its skills? Conversations and memories are not affected.</string>
-    <string name="plugins_install_failed">Installation failed: %1$s</string>
-    <string name="plugins_unsupported_in_version">This version only supports plugins that contain skills.</string>
-    <string name="plugins_error_too_new">This plugin needs a newer version of ULTRON-PRO.</string>
-    <string name="plugins_error_unsafe">The package contains an unsafe path and was rejected.</string>
-    <string name="plugins_error_too_large">The package is too large.</string>
-    <string name="plugins_error_missing_manifest">The package has no manifest.json at its root.</string>
-    <string name="plugins_error_invalid">The package is not a valid plugin.</string>
+    <string name="plugins_title">外掛</string>
+    <string name="plugins_trust">只安裝你信得過的外掛。</string>
+    <string name="plugins_install_sub">選一個外掛 zip</string>
+    <string name="plugins_installed">已安裝</string>
+    <string name="plugins_install">安裝外掛</string>
+    <string name="plugins_installing">正在安裝…</string>
+    <string name="plugins_enabled">已啟用</string>
+    <string name="plugins_skills">技能</string>
+    <string name="plugins_no_skills">沒有技能</string>
+    <string name="plugins_permissions">權限</string>
+    <string name="plugins_none">無</string>
+    <string name="plugins_version">版本 %1$s</string>
+    <string name="plugins_uninstall">解除安裝</string>
+    <string name="plugins_uninstall_body">解除安裝這個外掛和它的技能？對話和記憶不受影響。</string>
+    <string name="plugins_install_failed">安裝失敗：%1$s</string>
+    <string name="plugins_unsupported_in_version">這個版本只支援技能外掛。</string>
+    <string name="plugins_error_too_new">這個外掛需要更新版本的 ULTRON-PRO。</string>
+    <string name="plugins_error_unsafe">安裝包裡有不安全的路徑，已拒絕安裝。</string>
+    <string name="plugins_error_too_large">安裝包太大。</string>
+    <string name="plugins_error_missing_manifest">安裝包根目錄沒有 manifest.json。</string>
+    <string name="plugins_error_invalid">這個安裝包不是有效的外掛。</string>
     <plurals name="plugins_skill_count">
-        <item quantity="one">%1$d skill</item>
-        <item quantity="other">%1$d skills</item>
+        <item quantity="other">%1$d 個技能</item>
     </plurals>
     <plurals name="plugins_count">
-        <item quantity="one">%1$d plugin</item>
-        <item quantity="other">%1$d plugins</item>
+        <item quantity="other">%1$d 個</item>
     </plurals>
-    <string name="env_vars_title">Environment variables</string>
-    <string name="env_vars_sub">For plugin scripts</string>
-    <string name="env_vars_add">Add variable</string>
-    <string name="env_vars_name">Name</string>
-    <string name="env_vars_value">Value</string>
-    <string name="env_vars_empty">No environment variables yet</string>
-    <string name="env_vars_empty_sub">Variables added here are passed to plugin scripts and prompt hooks when they run.</string>
-    <string name="env_vars_edit">Edit variable</string>
-    <string name="env_vars_delete_title">Delete variable?</string>
-    <string name="env_vars_delete_body">Remove “%1$s”? Plugin scripts and prompt hooks will no longer receive it.</string>
-    <string name="env_vars_value_hidden">Hidden value</string>
-    <string name="env_vars_name_placeholder">e.g. ULTRONPRO_TRANSLATE_KEY</string>
-    <string name="env_vars_name_invalid">Name cannot contain “=” or line breaks.</string>
-    <string name="env_vars_overwrite_hint">A variable with this name already exists and will be replaced.</string>
-    <string name="plugins_disclosure_title">What this plugin can do</string>
-    <string name="plugins_disclosure_prompt">Rewrites the system prompt</string>
-    <string name="plugins_disclosure_reads">Its scripts run as ULTRON-PRO: they can read your conversations, memory and model keys, and change ULTRON-PRO\'s data and settings. Only keep it if you trust it.</string>
-    <string name="plugins_rules">Prompt rules</string>
-    <string name="plugins_rules_view">View</string>
-    <string name="plugins_rules_restore">Restore default</string>
+    <string name="env_vars_title">環境變數</string>
+    <string name="env_vars_sub">給外掛腳本用</string>
+    <string name="env_vars_add">新增變數</string>
+    <string name="env_vars_name">名稱</string>
+    <string name="env_vars_value">值</string>
+    <string name="env_vars_empty">還沒有環境變數</string>
+    <string name="env_vars_empty_sub">這裡新增的變數會在外掛腳本和提示詞鉤子執行時傳入。</string>
+    <string name="env_vars_edit">編輯變數</string>
+    <string name="env_vars_delete_title">刪除這個變數？</string>
+    <string name="env_vars_delete_body">要刪除「%1$s」嗎？外掛腳本和提示詞鉤子執行時將不再收到它。</string>
+    <string name="env_vars_value_hidden">已隱藏的值</string>
+    <string name="env_vars_name_placeholder">例如 MIKA_TRANSLATE_KEY</string>
+    <string name="env_vars_name_invalid">名稱不能包含「=」或換行。</string>
+    <string name="env_vars_overwrite_hint">已有同名變數，儲存後會取代它的值。</string>
+    <string name="plugins_disclosure_title">這個外掛能做什麼</string>
+    <string name="plugins_disclosure_prompt">改寫系統提示詞</string>
+    <string name="plugins_disclosure_reads">它的腳本以 ULTRON-PRO 的身分執行：能讀到對話、記憶和模型金鑰，也能改動 ULTRON-PRO 的資料和設定。信得過再留著。</string>
+    <string name="plugins_rules">提示詞規則</string>
+    <string name="plugins_rules_view">查看</string>
+    <string name="plugins_rules_restore">還原預設</string>
 </resources>

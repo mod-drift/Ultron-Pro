@@ -57,8 +57,8 @@ class VoiceDeskBridgeTest {
 
     @Test fun dispatchReturnsImmediately() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
-        // The tool results are returned to the session immediately after the return of the order of dispatch, and the mission is still running.
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
+        // 工具结果在派单返回后马上回给会话,任务还在跑。
         val (callId, result) = r.realtime.toolResults.single()
         assertEquals("c1", callId)
         assertEquals("started", result.status())
@@ -68,33 +68,33 @@ class VoiceDeskBridgeTest {
 
     @Test fun twoTasksCanRunTogether() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
-        r.bridge.onFunctionCall("c2", DeskTools.DISPATCH, dispatch("Let's check tomorrow's weather"))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
+        r.bridge.onFunctionCall("c2", DeskTools.DISPATCH, dispatch("再查一下明天的天气"))
         assertEquals(listOf("started", "started"), r.realtime.toolResults.map { it.second.status() })
         assertEquals(2, r.port.dispatched.size)
     }
 
     @Test fun needsAnswerIsSpokenAndAnswerRelayed() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         val before = r.realtime.notices.size
-        r.port.states.getValue("t1").value = TaskState.WaitingInput("What time is it?")
+        r.port.states.getValue("t1").value = TaskState.WaitingInput("要几点?")
         runCurrent()
-        assertEquals(listOf("Make me a reservation for tomorrow night: NeedsAnswer"), r.realtime.notices.drop(before))
-        r.bridge.onFunctionCall("c2", DeskTools.ANSWER, buildJsonObject { put("task_id", "t1"); put("words", "Seven o'clock") })
-        assertEquals(listOf("t1" to "Seven o'clock"), r.port.answers)
+        assertEquals(listOf("帮我订明晚的日料:NeedsAnswer"), r.realtime.notices.drop(before))
+        r.bridge.onFunctionCall("c2", DeskTools.ANSWER, buildJsonObject { put("task_id", "t1"); put("words", "七点") })
+        assertEquals(listOf("t1" to "七点"), r.port.answers)
         assertEquals("ok", r.realtime.toolResults.last().second.status())
     }
 
     @Test fun terminalSpokenOnce() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         val flow = r.port.states.getValue("t1")
-        flow.value = TaskState.Succeeded("Seven o'clock")
+        flow.value = TaskState.Succeeded("订好了七点")
         runCurrent()
-        flow.value = TaskState.Succeeded("Seven o'clock", verified = false)
+        flow.value = TaskState.Succeeded("订好了七点", verified = false)
         runCurrent()
         assertEquals(1, r.realtime.notices.count { it.endsWith("Succeeded") })
         assertTrue(r.sink.recorded.isEmpty())
@@ -102,11 +102,11 @@ class VoiceDeskBridgeTest {
 
     @Test fun hangupFallsBackToSink() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         val spoken = r.realtime.notices.size
-        r.live = null // Hang up: the session is not here anymore
-        r.port.states.getValue("t1").value = TaskState.Failed("There's no room", FailKind.Model)
+        r.live = null // 挂断了:会话已经不在
+        r.port.states.getValue("t1").value = TaskState.Failed("没位子了", FailKind.Model)
         runCurrent()
         assertEquals(spoken, r.realtime.notices.size)
         val (conversation, report) = r.sink.recorded.single()
@@ -116,10 +116,10 @@ class VoiceDeskBridgeTest {
 
     @Test fun realtimeDispatchNoteIsTruncatedWordsNever() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night", note = "Ready".repeat(300)))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料", note = "备".repeat(300)))
         assertEquals(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS, r.port.dispatched.single().second.length)
 
-        val long = "Word".repeat(VolcRealtimeProtocol.MAX_UTTERANCE_CHARS + 1)
+        val long = "字".repeat(VolcRealtimeProtocol.MAX_UTTERANCE_CHARS + 1)
         r.bridge.onFunctionCall("c2", DeskTools.DISPATCH, dispatch(long))
         assertEquals(1, r.port.dispatched.size)
         assertEquals(
@@ -130,29 +130,29 @@ class VoiceDeskBridgeTest {
 
     @Test fun detachedBridgeLeavesReportsToTheSink() = runTest {
         val r = rig()
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         r.attachment.close()
-        r.port.states.getValue("t1").value = TaskState.Succeeded("It's set")
+        r.port.states.getValue("t1").value = TaskState.Succeeded("订好了")
         runCurrent()
-        assertEquals(DeskReport(DeskEvent.Succeeded("t1", "It's set"), "Make me a reservation for tomorrow night".take(8)), r.sink.recorded.single().second)
+        assertEquals(DeskReport(DeskEvent.Succeeded("t1", "订好了"), "帮我订明晚的日料".take(8)), r.sink.recorded.single().second)
     }
 
     @Test fun noticeCutOffGoesToTheSinkNotSpokenAgain() = runTest {
         val r = rig()
         r.realtime.endsAtOnce = false
-        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
+        r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
         val before = r.realtime.notices.size
-        r.port.states.getValue("t1").value = TaskState.WaitingInput("What time is it?")
+        r.port.states.getValue("t1").value = TaskState.WaitingInput("要几点?")
         runCurrent()
-        r.port.states.getValue("t1").value = TaskState.Succeeded("Seven o'clock")
+        r.port.states.getValue("t1").value = TaskState.Succeeded("订好了七点")
         runCurrent()
-        // At the same time, only one: the one that's not finished, the one that's done, and the one that's not delivered
+        // 同一时刻只说一条:要问的那条没说完,办好了那条不交出去
         assertEquals(before + 1, r.realtime.notices.size)
         r.realtime.endNotice(spoken = false)
         runCurrent()
-        // The interrupted one is to be returned and not read; the next one is to be handed over to the phone as usual
+        // 被打断的那条写回会话,不再念;下一条照常交给通话
         assertTrue(r.sink.recorded.single().second.event is DeskEvent.NeedsAnswer)
         assertEquals(before + 2, r.realtime.notices.size)
         r.realtime.endNotice(spoken = true)
@@ -160,8 +160,8 @@ class VoiceDeskBridgeTest {
         assertEquals(1, r.sink.recorded.size)
     }
 
-    // The call ends (and the page is hidden): the call opens the reception, the chat pages are answered, and the report goes to the chat pages, saying that it is not going to end in the bottom.
-    // Untie when failed; re-try and reconnect and re-interceive.
+    // 通话结束(页面藏着也一样):通话松开前台,聊天页接回来,之后的汇报给聊天页说,不落到兜底。
+    // 失败时也松开;用户重试连上后再接回通话。
     @Test fun anEndedCallReleasesTheDeskForTheChat() = runTest {
         val r = rig()
         r.attachment.close()
@@ -183,9 +183,9 @@ class VoiceDeskBridgeTest {
         r.desk.attach(object : DeskSurface {
             override suspend fun deliver(report: DeskReport): Boolean { chat += report.event.taskId; return true }
         })
-        r.executor.execute(DeskTools.DISPATCH, dispatch("Make me a reservation for tomorrow night"))
+        r.executor.execute(DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
         runCurrent()
-        r.port.states.getValue("t1").value = TaskState.Succeeded("It's set")
+        r.port.states.getValue("t1").value = TaskState.Succeeded("订好了")
         runCurrent()
         assertEquals(listOf("t1"), chat)
         assertTrue(r.sink.recorded.isEmpty())

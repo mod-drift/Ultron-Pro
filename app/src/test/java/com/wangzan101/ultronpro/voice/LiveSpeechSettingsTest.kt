@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Statements on the selection, access, engine parsing and setting pages of self-built Fun-ASR and Bailian. */
+/** 自建 Fun-ASR 与百炼的选择、存取、引擎解析和设置页上的说法。 */
 class LiveSpeechSettingsTest {
     @get:Rule val texts = ChineseTexts()
 
@@ -47,7 +47,7 @@ class LiveSpeechSettingsTest {
         }
     }
 
-    //Unrecognized language codes will not invalidate the entire selection, and will automatically
+    // 不认识的语言代码不让整条选择失效,当自动
     @Test fun unknownLanguageIsAuto() {
         val prefs = MemoryPrefs().also { it.edit().putString("speech_choice", """{"type":"funasr","url":"ws://h:1","language":"xx"}""").apply() }
         assertEquals(SpeechChoice.FunAsr("ws://h:1"), SpeechSettings(prefs).choice.value)
@@ -85,7 +85,7 @@ class LiveSpeechSettingsTest {
         val prefs = MemoryPrefs(); val cipher = cipher()
         val s = SpeechSettings(prefs, cipher)
         val sg = SpeechChoice.Bailian("paraformer-realtime-v2", BailianRegion.Singapore, "llm-abc123")
-        // Key, which has not been stored in this area, can't be changed only by model
+        // 没存过这个地域的 Key 时不能只换模型
         assertThrows(IllegalArgumentException::class.java) { s.saveBailian("", sg) }
         s.saveBailian(" sk-test-only ", sg)
         assertFalse(prefs.all.toString().contains("sk-test-only"))
@@ -93,22 +93,22 @@ class LiveSpeechSettingsTest {
         assertEquals(sg, again.choice.value)
         assertEquals("sk-test-only", again.bailianKey(BailianRegion.Singapore))
         assertTrue(again.hasBailianKey(BailianRegion.Singapore))
-        // The Beijing one is the other
+        // 北京那一份是另一个
         assertFalse(again.hasBailianKey(BailianRegion.Beijing)); assertNull(again.bailianKey(BailianRegion.Beijing))
         assertEquals("paraformer-realtime-v2", again.bailianModel(BailianRegion.Singapore))
         assertEquals("llm-abc123", again.bailianWorkspace(BailianRegion.Singapore))
         assertEquals(BailianProtocol.DEFAULT_MODEL, again.bailianModel(BailianRegion.Beijing))
         assertEquals("", again.bailianWorkspace(BailianRegion.Beijing))
-        // Leave empty to follow stored Key, change only the model
+        // 留空沿用已存的 Key,只换模型
         again.set(SpeechChoice.Off)
         again.saveBailian("", SpeechChoice.Bailian("fun-asr-realtime", BailianRegion.Singapore))
         assertEquals("sk-test-only", again.bailianKey(BailianRegion.Singapore))
         assertEquals(SpeechChoice.Bailian("fun-asr-realtime", BailianRegion.Singapore), again.choice.value)
-        // I can't read it with a key. I won't miss it
+        // 换了密钥读不出来,不会拿错的 Key 去连
         assertNull(SpeechSettings(prefs, cipher()).bailianKey(BailianRegion.Singapore))
         assertThrows(IllegalArgumentException::class.java) { again.saveBailian("k", SpeechChoice.Bailian("bad model")) }
         assertThrows(IllegalArgumentException::class.java) { again.saveBailian("k", SpeechChoice.Bailian(workspace = "abc")) }
-        // Delete the area in use: turn off voice input
+        // 删的是正在用的地域:关掉语音输入
         again.clearBailian(BailianRegion.Singapore)
         assertFalse(again.hasBailianKey(BailianRegion.Singapore)); assertNull(again.bailianKey(BailianRegion.Singapore))
         assertEquals(SpeechChoice.Off, again.choice.value)
@@ -127,7 +127,7 @@ class LiveSpeechSettingsTest {
         assertEquals(SpeechChoice.System, s.choice.value)
     }
 
-    // You're gonna do the same thing with the "real time voice recognition" line; that's not gonna work
+    // 「千问实时语音识别」一行点圆圈时沿用上次那种;那种用不了了就没有
     @Test fun lastLiveFollowsTheLastSavedKind() {
         val prefs = MemoryPrefs(); val cipher = cipher()
         val s = SpeechSettings(prefs, cipher)
@@ -139,7 +139,7 @@ class LiveSpeechSettingsTest {
         assertEquals(SpeechChoice.Bailian(region = BailianRegion.Singapore), SpeechSettings(prefs, cipher).lastLive)
         s.clearBailian(BailianRegion.Singapore)
         assertNull(s.lastLive)
-        // The home-built address is still in place, prefilled in the settings page
+        // 自建的地址还在,在设置页里预填
         assertEquals("ws://192.168.1.10:10095", s.funAsrUrl)
     }
 
@@ -154,19 +154,19 @@ class LiveSpeechSettingsTest {
 
     @Test fun summariesNameTheService() {
         val none = SystemCapability(false, false)
-        assertEquals(SpeechOptions.Summary("Chiku (self-built)", "192.168.1.10:10095", false), SpeechOptions.summary(SpeechChoice.FunAsr("ws://192.168.1.10:10095"), none, emptyList()))
-        assertEquals(SpeechOptions.Summary("fun-asr-realtime", "Ali Yun Ying, Beijing", false), SpeechOptions.summary(SpeechChoice.Bailian(), none, emptyList()))
+        assertEquals(SpeechOptions.Summary("千问（自建）", "192.168.1.10:10095", false), SpeechOptions.summary(SpeechChoice.FunAsr("ws://192.168.1.10:10095"), none, emptyList()))
+        assertEquals(SpeechOptions.Summary("fun-asr-realtime", "阿里云百炼 · 北京", false), SpeechOptions.summary(SpeechChoice.Bailian(), none, emptyList()))
         assertEquals(
-            SpeechOptions.Summary("paraformer-realtime-v2", "Ali Yun Ying, Singapore", false),
+            SpeechOptions.Summary("paraformer-realtime-v2", "阿里云百炼 · 新加坡", false),
             SpeechOptions.summary(SpeechChoice.Bailian("paraformer-realtime-v2", BailianRegion.Singapore), none, emptyList()),
         )
     }
 
     @Test fun probeFailuresAreExplainedWithoutServerText() {
-        assertEquals("The service rejects this Key. Checks whether Key is correct or not.", SpeechOptions.probeFailure(ModelError.Auth()))
-        assertEquals("The service rejects this Key. Checks whether Key is correct or not.", SpeechOptions.probeFailure(LiveAsrError("InvalidApiKey", auth = true)))
-        assertEquals("The service refused the request (ModelNotFound).", SpeechOptions.probeFailure(LiveAsrError("ModelNotFound")))
-        assertEquals("Can't get a service. Check the address and whether the service is running.", SpeechOptions.probeFailure(IOException("refused")))
-        assertEquals("Can't get a service. Check the address and whether the service is running.", SpeechOptions.probeFailure(ModelError.Network()))
+        assertEquals("服务拒绝了这个 Key。检查 Key 是否正确、是否属于所选地域。", SpeechOptions.probeFailure(ModelError.Auth()))
+        assertEquals("服务拒绝了这个 Key。检查 Key 是否正确、是否属于所选地域。", SpeechOptions.probeFailure(LiveAsrError("InvalidApiKey", auth = true)))
+        assertEquals("服务拒绝了请求（ModelNotFound）。", SpeechOptions.probeFailure(LiveAsrError("ModelNotFound")))
+        assertEquals("连不上服务。检查地址，以及服务是否在运行。", SpeechOptions.probeFailure(IOException("refused")))
+        assertEquals("连不上服务。检查地址，以及服务是否在运行。", SpeechOptions.probeFailure(ModelError.Network()))
     }
 }

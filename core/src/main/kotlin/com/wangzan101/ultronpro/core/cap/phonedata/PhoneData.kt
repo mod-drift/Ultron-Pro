@@ -102,7 +102,7 @@ private val commonProps = mapOf(
 
 internal object PhoneDataRead : PhoneDataTool {
     override val verb = Verb.PhoneDataRead
-    override val label = "Read phone data"
+    override val label = "读取手机数据"
     override val risk = Risk.Read
     override val entry = Entry.Opens
     override val def = ToolDef("phone_data_read", Prompts.tool("phone_data_read"), mapOf(
@@ -122,7 +122,7 @@ internal object PhoneDataRead : PhoneDataTool {
 
 internal object PhoneDataWrite : PhoneDataTool {
     override val verb = Verb.PhoneDataWrite
-    override val label = "Modify phone data"
+    override val label = "修改手机数据"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -158,7 +158,7 @@ internal object PhoneDataWrite : PhoneDataTool {
 
 internal object SmsSend : PhoneDataTool {
     override val verb = Verb.SmsSend
-    override val label = "Send text messages"
+    override val label = "发送短信"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true

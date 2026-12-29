@@ -20,7 +20,7 @@ import com.wangzan101.ultronpro.ui.firstThatStarts
 class StatusCopyTest {
     @get:Rule val texts = ChineseTexts()
 
-    // The channel settings are closed, the first one stops
+    // 频道设置页打不开时依次退回,第一个能开的就停
     @Test
     fun firstThatStartsFallsBack() {
         val tried = mutableListOf<String>()
@@ -34,22 +34,22 @@ class StatusCopyTest {
 
     @Test
     fun unavailableAccessibilityDistinguishesEnabledFromOff() {
-        assertEquals("The service for ULTRON-PRO is not open: please open ULTRON-PRO in the system settings.", StatusCopy.accessibilityUnavailable(enabled = false))
+        assertEquals("ULTRON-PRO 的无障碍服务没有开启：请在系统设置的无障碍里打开 ULTRON-PRO。", StatusCopy.accessibilityUnavailable(enabled = false))
         val enabled = StatusCopy.accessibilityUnavailable(enabled = true)
-        assertTrue(enabled.contains("Open"))
-        assertTrue(enabled.contains("Reopen after Close"))
-        assertTrue(enabled.contains("Allow restricted settings"))
-        assertFalse(enabled.contains("It's not open"))
+        assertTrue(enabled.contains("已开启"))
+        assertTrue(enabled.contains("关闭后重新开启"))
+        assertTrue(enabled.contains("允许受限制的设置"))
+        assertFalse(enabled.contains("没有开启"))
     }
 
     @Test
     fun restrictedAccessibilityPointsToAppInfoInsteadOfOnlyToggling() {
         val p = Problem.Accessibility(AccessibilityState.EnabledNotRunning, restrictedSettings = true)
-        assertTrue(StatusCopy.banner(p).detail.contains("Allow restricted settings"))
+        assertTrue(StatusCopy.banner(p).detail.contains("允许受限制的设置"))
         val e = StatusCopy.explain(p, "14")
         assertEquals(Fix.OpenAppInfo, e.fix)
-        assertTrue(e.body.contains("Apply information"))
-        assertTrue(e.body.contains("Allow restricted settings"))
+        assertTrue(e.body.contains("应用信息"))
+        assertTrue(e.body.contains("允许受限制的设置"))
     }
 
     @Test
@@ -59,33 +59,33 @@ class StatusCopyTest {
             userLocked = true,
             restrictedSettings = true,
         )
-        assertTrue(StatusCopy.banner(p).detail.contains("Unlock it once"))
+        assertTrue(StatusCopy.banner(p).detail.contains("解锁一次"))
         val e = StatusCopy.explain(p, "14")
         assertNull(e.fix)
         assertNull(e.action)
-        assertTrue(e.body.contains("Unlock it once"))
+        assertTrue(e.body.contains("解锁一次"))
     }
 
     @Test
     fun paymentLinesOnePerField() {
-        assertEquals("Commodities: latte, large \n amount: ¥18\n address: company front desk", StatusCopy.paymentLines("Latte, big cup", "¥18", "Company reception"))
-        assertEquals("Amount: ¥18", StatusCopy.paymentLines(null, "¥18", " "))
+        assertEquals("商品：拿铁 大杯\n金额：¥18\n地址：公司前台", StatusCopy.paymentLines("拿铁 大杯", "¥18", "公司前台"))
+        assertEquals("金额：¥18", StatusCopy.paymentLines(null, "¥18", " "))
         assertNull(StatusCopy.paymentLines(null, null, null))
     }
 
-    // It's like a few steps at a time, and it says what it's doing
+    // 照着记住的路线做、一次做几步时,卡片上写明在干什么
     @Test
     fun replayAndBatchCopy() {
-        assertEquals("Implementation is proceeding expeditiously as has been the case (para. 2/5 Step)", StatusCopy.progress(RunProgress.Replay(2, 5)))
-        assertEquals("One time to execute 3 steps", StatusCopy.progress(RunProgress.Batch(3)))
-        assertEquals("Collected . 12/36. 2026-10-31", StatusCopy.progress(RunProgress.Task("Collected", 12, 36, "2026-10-31")))
+        assertEquals("按以往的做法快速执行中（第 2/5 步）", StatusCopy.progress(RunProgress.Replay(2, 5)))
+        assertEquals("一次执行 3 步", StatusCopy.progress(RunProgress.Batch(3)))
+        assertEquals("已收集 · 12/36 · 2026-10-31", StatusCopy.progress(RunProgress.Task("已收集", 12, 36, "2026-10-31")))
 
-        val ex = Exchange("Power Check", emptyList(), ExchangeStatus.Working, live = true)
-        val replaying = ChatViewModel.reduce(ex, TaskState.Running(0, "Do as you've done in the past", progress = RunProgress.Replay(2, 5)))
-        assertEquals("Implementation is proceeding expeditiously as has been the case (para. 2/5 Step)", replaying.line)
-        val batching = ChatViewModel.reduce(replaying, TaskState.Running(1, "Together", "do_steps", RunProgress.Batch(3)))
-        assertEquals("One time to execute 3 steps", batching.line)
-        // The step list only lists what actually happened
+        val ex = Exchange("查电量", emptyList(), ExchangeStatus.Working, live = true)
+        val replaying = ChatViewModel.reduce(ex, TaskState.Running(0, "按以往的做法操作", progress = RunProgress.Replay(2, 5)))
+        assertEquals("按以往的做法快速执行中（第 2/5 步）", replaying.line)
+        val batching = ChatViewModel.reduce(replaying, TaskState.Running(1, "一起做", "do_steps", RunProgress.Batch(3)))
+        assertEquals("一次执行 3 步", batching.line)
+        // 步骤列表只列实际做过的事
         assertEquals(emptyList<StepRow>(), batching.steps)
     }
 
@@ -93,25 +93,25 @@ class StatusCopyTest {
     fun headsUpCopyForEachCombination() {
         val both = Problem.AttentionLowered(attention = true, result = true)
         val b = StatusCopy.banner(both)
-        assertEquals("The \"need you to handle\" notice won't pop up", b.title)
+        assertEquals("「需要你处理」的通知不会弹出", b.title)
         assertEquals(
-            "When you take over or agree, such notifications are now only entered quietly and easily missed. The same is true of the \"mission results\" announcements. Point \"open\" and \"jump up on screen\" are opened" +
-                "System Settings › Application › ULTRON-PRO › Notification › Need you to process › pop up on screen (some systems are called \"Staff Notification\")",
+            "要你接手或同意时，这类通知现在只安静地进通知栏，容易错过。「任务结果」的通知也一样。点「去打开」，打开「在屏幕上弹出」。\n" +
+                "系统设置 › 应用 › ULTRON-PRO › 通知 › 需要你处理 › 在屏幕上弹出（有的系统叫「横幅」「悬浮通知」）",
             b.detail,
         )
-        assertEquals("Open it", b.link)
+        assertEquals("去打开", b.link)
         assertEquals(Fix.OpenAttentionChannel, StatusCopy.directFix(both))
         assertEquals(Fix.OpenAttentionChannel, StatusCopy.explain(both, "14").fix)
 
         val attentionOnly = StatusCopy.banner(Problem.AttentionLowered(true, false))
-        assertFalse(attentionOnly.detail.contains("Same thing"))
+        assertFalse(attentionOnly.detail.contains("也一样"))
 
         val resultOnly = Problem.AttentionLowered(attention = false, result = true)
-        assertEquals("Mission results will not pop up", StatusCopy.banner(resultOnly).title)
-        assertTrue(StatusCopy.banner(resultOnly).detail.contains("Notification, Ziu, results, Ziu, pops up on the screen"))
+        assertEquals("「任务结果」的通知不会弹出", StatusCopy.banner(resultOnly).title)
+        assertTrue(StatusCopy.banner(resultOnly).detail.contains("通知 › 任务结果 › 在屏幕上弹出"))
         assertEquals(Fix.OpenResultChannel, StatusCopy.directFix(resultOnly))
         val e = StatusCopy.explain(resultOnly, "14")
-        assertEquals("Open it", e.action)
+        assertEquals("去打开", e.action)
         assertEquals(Fix.OpenResultChannel, e.fix)
     }
 }

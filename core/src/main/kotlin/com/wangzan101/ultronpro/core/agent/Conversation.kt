@@ -71,6 +71,8 @@ object Conversation {
 
     /** Words to write down when the stopped round has not been explained (or has nothing to explain). */
     const val CANCELLED_OUTCOME = "Canceled"
+    /** Legacy Chinese cancellation placeholder kept readable in old records. */
+    const val LEGACY_CANCELLED_OUTCOME = "已取消"
 
     /**
      * Did you submit a reply this round? If the task is completed (including completed but not verified), if the front desk replies and the front desk report is accepted, it counts; The front desk didn't respond ([DeskTurn.failure]) and it doesn't count.
@@ -81,7 +83,7 @@ object Conversation {
 
     /** The explanation for the stopped round of remedial replacements; Null when not available. */
     fun stopSummary(t: Turn): String? =
-        t.outcome.trim().takeIf { t.status == "cancelled" && it.isNotEmpty() && it != CANCELLED_OUTCOME }
+        t.outcome.trim().takeIf { t.status == "cancelled" && it.isNotEmpty() && it != CANCELLED_OUTCOME && it != LEGACY_CANCELLED_OUTCOME }
 
     /**
      * Make previous rounds into a reference message for the user role, with the most recent at the end; If the entire line exceeds [maxTokens] (press [TokenEstimate]), the earlier round is lost.

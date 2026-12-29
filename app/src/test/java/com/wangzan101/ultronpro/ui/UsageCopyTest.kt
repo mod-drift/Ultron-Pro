@@ -33,9 +33,9 @@ class UsageCopyTest {
             UsageRow(h, UsageKey("p3", "d", UsagePurpose.Main), UsageCounts(input = 40, calls = 1)),
             UsageRow(h, UsageKey("p4", "e", UsagePurpose.Main), UsageCounts(input = 1, calls = 1)),
         ),
-        mapOf("p2" to "Old service provider"),
+        mapOf("p2" to "旧服务商"),
     )
-    private val report = UsageQuery.report(snap, UsageRange.LastDays(7), now, ZoneOffset.UTC, linkedMapOf("p1" to "Ace", "p3" to "c", "p4" to "Ding"))
+    private val report = UsageQuery.report(snap, UsageRange.LastDays(7), now, ZoneOffset.UTC, linkedMapOf("p1" to "甲", "p3" to "丙", "p4" to "丁"))
 
     @Test fun modelRankingIsAllProvidersOrJustTheSelectedOne() {
         val all = UsageCopy.modelRanking(report, null)
@@ -44,7 +44,7 @@ class UsageCopyTest {
         assertEquals(100.0 / 201, all.first().share, 1e-9)
         val p1 = UsageCopy.modelRanking(report, "p1")
         assertEquals(listOf("a", "b"), p1.map { it.model.model })
-        assertEquals("The ratio is this one", 100.0 / 110, p1.first().share, 1e-9)
+        assertEquals("占比按这一排算", 100.0 / 110, p1.first().share, 1e-9)
     }
 
     @Test fun percentLabelsPositiveSharesBelowOnePercentBeforeRounding() {
@@ -55,7 +55,7 @@ class UsageCopyTest {
     }
 
     @Test fun colorsFollowTheFixedOrderAndFoldBeyondThree() {
-        // Linked by connection: A 0, C-1, D-2, deleted in the back
+        // 连着的按连接先后:甲 0、丙 1、丁 2,删掉的排在后面
         assertEquals(mapOf("p1" to 0, "p3" to 1, "p4" to 2, "p2" to null), report.providers.associate { it.id to UsageCopy.colorSlot(it) })
     }
 
@@ -79,21 +79,21 @@ class UsageCopyTest {
     @Test fun tokensUseWanAndYiWithThreeSignificantDigits() {
         assertEquals("0", UsageCopy.tokens(0))
         assertEquals("9999", UsageCopy.tokens(9_999))
-        assertEquals("1 10,000", UsageCopy.tokens(10_000))
-        assertEquals("1.23 10,000", UsageCopy.tokens(12_345))
-        assertEquals("1.24 10,000", UsageCopy.tokens(12_350))
-        assertEquals("12.3 10,000", UsageCopy.tokens(123_456))
-        assertEquals("123 10,000", UsageCopy.tokens(1_234_567))
-        assertEquals("1235 10,000", UsageCopy.tokens(12_345_678))
-        assertEquals("10 10,000", UsageCopy.tokens(99_999))
-        assertEquals("We'll change it to 100 million when we get in", "1 billion", UsageCopy.tokens(99_999_999))
-        assertEquals("1.5 billion", UsageCopy.tokens(150_000_000))
-        assertEquals("12.3 billion", UsageCopy.tokens(1_234_567_890))
+        assertEquals("1 万", UsageCopy.tokens(10_000))
+        assertEquals("1.23 万", UsageCopy.tokens(12_345))
+        assertEquals("1.24 万", UsageCopy.tokens(12_350))
+        assertEquals("12.3 万", UsageCopy.tokens(123_456))
+        assertEquals("123 万", UsageCopy.tokens(1_234_567))
+        assertEquals("1235 万", UsageCopy.tokens(12_345_678))
+        assertEquals("10 万", UsageCopy.tokens(99_999))
+        assertEquals("进位到一亿时改写成亿", "1 亿", UsageCopy.tokens(99_999_999))
+        assertEquals("1.5 亿", UsageCopy.tokens(150_000_000))
+        assertEquals("12.3 亿", UsageCopy.tokens(1_234_567_890))
     }
 
     @Test fun traditionalTokensUseTraditionalUnits() {
         UiText.source = ResFileTexts.traditional
-        assertEquals("1.23 million", UsageCopy.tokens(12_345))
-        assertEquals("1.5 billions", UsageCopy.tokens(150_000_000))
+        assertEquals("1.23 萬", UsageCopy.tokens(12_345))
+        assertEquals("1.5 億", UsageCopy.tokens(150_000_000))
     }
 }

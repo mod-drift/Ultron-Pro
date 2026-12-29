@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Self-test to recognize page text: Even if the uppercase and lowercase and blank spaces given by the screen reader are different from those written on the page, it will still be recognized, and other text will not be recognized. */
+/** 自检认页面文字:读屏给的大小写、空白和页面上写的不一样时照样认得出,别的文字不认错。 */
 class SelfCheckTextTest {
     @Test
     fun buttonTextReadBackInCapitalsStillMatches() {
@@ -15,7 +15,7 @@ class SelfCheckTextTest {
     @Test
     fun extraOrOddWhitespaceStillMatches() {
         assertTrue(SelfCheckText.same("  Tap  me\n", "Tap me"))
-        assertTrue(SelfCheckText.same("ULTRON-PRO  self-check\tpage", "ULTRON-PRO self-check page"))
+        assertTrue(SelfCheckText.same("Mika  self-check\tpage", "Mika self-check page"))
     }
 
     @Test
@@ -26,13 +26,13 @@ class SelfCheckTextTest {
 
     @Test
     fun nonLatinTextMatchesAsIs() {
-        assertTrue(SelfCheckText.same("I'm gonna do it", "I'm gonna do it"))
+        assertTrue(SelfCheckText.same("点我", "点我"))
         assertTrue(SelfCheckText.same("НАЖМИ МЕНЯ", "Нажми меня"))
     }
 
     @Test
     fun containsIgnoresCaseAndWhitespace() {
-        assertTrue(SelfCheckText.contains("ULTRONPRO 123", "ULTRON-PRO 123"))
+        assertTrue(SelfCheckText.contains("MIKA 123", "Mika 123"))
         assertTrue(SelfCheckText.contains("text  CLICKED 1 here", "Clicked 1"))
         assertFalse(SelfCheckText.contains("Clicked 0", "Clicked 1"))
     }
@@ -49,14 +49,14 @@ class SelfCheckTextTest {
 
     @Test
     fun numberedTextWithWordsAfterTheNumber() {
-        val taps = SelfCheckText.Numbered("I've ordered 987654321", "987654321")
-        assertTrue(taps.matches("I've ordered 3"))
-        assertFalse(taps.matches("I'm lighting. 3"))
+        val taps = SelfCheckText.Numbered("点了 987654321 次", "987654321")
+        assertTrue(taps.matches("点了 3 次"))
+        assertFalse(taps.matches("点了 3"))
     }
 
     @Test
     fun numberedTextMatchesArabicIndicDigits() {
-        // In languages like Arabic, %d will be rendered as an Arabic-Indian number, and it is the same thing that reads back.
+        // 阿拉伯语等语言里 %d 会被渲染成阿拉伯-印度数字,读屏报回的也是它。
         val taps = SelfCheckText.Numbered("النقرات: ٩٨٧٦٥٤٣٢١", "987654321")
         assertTrue(taps.matches("النقرات: ٠"))
         assertTrue(taps.matches("النقرات: ١٢"))

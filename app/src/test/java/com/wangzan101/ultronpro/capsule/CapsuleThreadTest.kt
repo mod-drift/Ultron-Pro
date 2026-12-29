@@ -22,147 +22,147 @@ class CapsuleThreadTest {
         Turn(user, outcome, status, runId = runId, steers = steers)
 
     private fun live(key: String, state: TaskState, kind: CapsuleKind, runId: String? = null, draft: String? = null, line: String = "") = CardRun(
-        CapsuleRun(key, "c1", state, goal = "Issue $key", runId = runId,
-            exchange = Exchange("Issue $key", emptyList(), ExchangeStatus.Working, live = true, draft = draft)),
+        CapsuleRun(key, "c1", state, goal = "问题$key", runId = runId,
+            exchange = Exchange("问题$key", emptyList(), ExchangeStatus.Working, live = true, draft = draft)),
         kind, line,
     )
 
     private fun texts(t: ChatThread) = t.items.map {
         when (it) {
-            is ThreadItem.User -> "You: ${it.text}"
-            is ThreadItem.Note -> "Note: ${it.text}"
-            is ThreadItem.Answer -> if (it.cut) "Break: ${it.text}" else "Answer: ${it.text}"
+            is ThreadItem.User -> "你:${it.text}"
+            is ThreadItem.Note -> "注:${it.text}"
+            is ThreadItem.Answer -> if (it.cut) "断:${it.text}" else "答:${it.text}"
         }
     }
 
-    // ---------- How to arrange a round ----------
+    // ---------- 一轮怎么排 ----------
 
     @Test fun chatTurnIsBubbleAndFullAnswer() {
-        // Keep the original Markdown, the card
-        val t = CapsuleThreads.build(listOf(PastTurn(turn("Hello?", "# Something happened at \n\n**, **, say \n\n| |\n|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"))), 10, emptyList())
-        assertEquals(listOf("You.:Hello?", "Answer:# Yes.\n\n**Yes.**Go ahead.\n\n| Item | Value |\n|---|---|\n| a | 1 |"), texts(t))
-        assertEquals("Hello?", t.title)
+        // 回答原样留着 Markdown,卡片里排版
+        val t = CapsuleThreads.build(listOf(PastTurn(turn("在吗", "# 在\n\n**有事**请说\n\n| 项 | 值 |\n|---|---|\n| a | 1 |\n"))), 10, emptyList())
+        assertEquals(listOf("你:在吗", "答:# 在\n\n**有事**请说\n\n| 项 | 值 |\n|---|---|\n| a | 1 |"), texts(t))
+        assertEquals("在吗", t.title)
     }
 
     @Test fun appTurnCollapsesToOneLineThenItsAnswer() {
         val past = listOf(
-            PastTurn(turn("- Get toothpaste", "We're on the list. All right, 19.9", runId = "r1"), places = listOf("Shopping")),
-            PastTurn(turn("Tickets", "There's no balance", status = "failed", runId = "r2"), places = listOf("12306", "Browser", "Maps")),
-            PastTurn(turn("Send Message", "Canceled", status = "cancelled"), places = listOf("Chat")),
+            PastTurn(turn("买牙膏", "下单了，共 ¥19.9", runId = "r1"), places = listOf("购物")),
+            PastTurn(turn("查车票", "没有余票", status = "failed", runId = "r2"), places = listOf("12306", "浏览器", "地图")),
+            PastTurn(turn("发消息", "已取消", status = "cancelled"), places = listOf("聊天")),
         )
         assertEquals(listOf(
-            "You: Buy toothpaste", "Note: Zip, shopping. Done", "- Here's the order. - All right",
-            "You: Check the ticket", "Note: 12306, browser, etc. · failed", "Answer: There are no remaining tickets",
-            "You: Send a message", "Note: Chat·has stopped",
+            "你:买牙膏", "注:✓ 购物 · 办好了", "答:下单了，共 ¥19.9",
+            "你:查车票", "注:12306、浏览器 等 · 没办成", "答:没有余票",
+            "你:发消息", "注:聊天 · 已停止",
         ), texts(CapsuleThreads.build(past, 10, emptyList())))
     }
 
     @Test fun plainChatFailuresSayItAndSteersAreBubbles() {
         val past = listOf(
-            PastTurn(turn("Count it", "The model didn't return", status = "failed")),
-            PastTurn(turn("Write a poem", "Canceled", status = "cancelled", steers = listOf("Shorter"))),
+            PastTurn(turn("算一下", "模型没回", status = "failed")),
+            PastTurn(turn("写首诗", "已取消", status = "cancelled", steers = listOf("短一点"))),
         )
-        assertEquals(listOf("You: Count it", "Note: Not achieved", "A: Models didn't return", "You: Write a poem", "You: Shorter", "Note: Stopped"), texts(CapsuleThreads.build(past, 10, emptyList())))
+        assertEquals(listOf("你:算一下", "注:没办成", "答:模型没回", "你:写首诗", "你:短一点", "注:已停止"), texts(CapsuleThreads.build(past, 10, emptyList())))
     }
 
-    // The line that stopped is the line that says "the thing that's done" and "the thing that's done is done..."
+    // 停了的那一轮:「已停止」那一行下面是交代;交代还在写时是「正在整理已做的事…」
     @Test fun deskRepliesAndReportsReadAsRepliesNotFailures() {
-        // The front desk returns, the front desk reports, the report goes without a user, and no air bubbles; only the one that doesn't answer is left blank
+        // 前台回的话、前台的汇报都是正常的回话;汇报那一轮没有用户的话,不画用户气泡;只派了单没回话的一轮不留空的回答
         val past = listOf(
-            PastTurn(turn("Check the weather for me", "Okay, I'll have the backstage check", status = DeskTurn.STATUS, runId = "desk:1")),
-            PastTurn(turn("", "Weather check: clear", status = DeskTurn.REPORT_STATUS, runId = "desk:2")),
-            PastTurn(turn("And make an alarm", "", status = DeskTurn.STATUS, runId = "desk:3")),
+            PastTurn(turn("帮我查下天气", "好,我让后台去查", status = DeskTurn.STATUS, runId = "desk:1")),
+            PastTurn(turn("", "天气查好了:晴", status = DeskTurn.REPORT_STATUS, runId = "desk:2")),
+            PastTurn(turn("再订个闹钟", "", status = DeskTurn.STATUS, runId = "desk:3")),
         )
         val t = CapsuleThreads.build(past, 10, emptyList())
-        assertEquals(listOf("You: Check the weather for me", "I'll have the backstage check", "Weather check: clear", "You: Order another alarm clock"), texts(t))
+        assertEquals(listOf("你:帮我查下天气", "答:好,我让后台去查", "答:天气查好了:晴", "你:再订个闹钟"), texts(t))
         assertTrue(t.items.none { it is ThreadItem.Note })
     }
 
     @Test fun deskTurnThatCouldNotReplyShowsItsReason() {
-        val failed = Turn("Look at this file", "", DeskTurn.STATUS, note = "The papers are not ready", runId = "desk:1")
-        assertEquals(listOf("You: Look at this file", "Note: Not achieved", "Response: The file is not ready"), texts(CapsuleThreads.build(listOf(PastTurn(failed)), 10, emptyList())))
+        val failed = Turn("看看这个文件", "", DeskTurn.STATUS, note = "文件没准备好", runId = "desk:1")
+        assertEquals(listOf("你:看看这个文件", "注:没办成", "答:文件没准备好"), texts(CapsuleThreads.build(listOf(PastTurn(failed)), 10, emptyList())))
     }
 
     @Test fun stoppedTurnShowsItsSummaryUnderTheNote() {
         val past = listOf(
-            PastTurn(turn("Watch Settings", "I've seen the Internet, blue teeth before I stopped; I've seen the show, the sound.", status = "cancelled", runId = "r1"), places = listOf("Settings")),
-            PastTurn(turn("Write a poem", "Canceled", status = "cancelled", runId = "r2")),
+            PastTurn(turn("看设置", "停止前看完了网络、蓝牙;显示、声音还没看。", status = "cancelled", runId = "r1"), places = listOf("设置")),
+            PastTurn(turn("写首诗", "已取消", status = "cancelled", runId = "r2")),
         )
         assertEquals(listOf(
-            "You: Look at the settings", "Note: Settings . Stopped", "Answer: The Internet, Bluetooth was read before stopping; the display, the sound was not seen.",
-            "You: Write a poem", "Note: Stopped", "Note: Sorting out what you have done...",
+            "你:看设置", "注:设置 · 已停止", "答:停止前看完了网络、蓝牙;显示、声音还没看。",
+            "你:写首诗", "注:已停止", "注:正在整理已做的事…",
         ), texts(CapsuleThreads.build(past, 10, emptyList(), summarizing = setOf("r2"))))
-        // Can't write: only that line
-        assertEquals(listOf("You: Write a poem", "Note: Stopped"), texts(CapsuleThreads.build(past.drop(1), 10, emptyList())))
-        // The same thing that hasn't been recorded
+        // 写不成:只留那一行
+        assertEquals(listOf("你:写首诗", "注:已停止"), texts(CapsuleThreads.build(past.drop(1), 10, emptyList())))
+        // 还没记进对话的那一件也一样
         val r = live("a", TaskState.Cancelled, CapsuleKind.Cancelled, runId = "r3")
-        assertEquals(listOf("You: Problem a", "Note: Stopped", "Note: Collating what has been done.."),
+        assertEquals(listOf("你:问题a", "注:已停止", "注:正在整理已做的事…"),
             texts(CapsuleThreads.build(emptyList(), 10, listOf(r), summarizing = setOf("r3"))))
     }
 
     @Test fun oldEvidenceSectionIsDropped() {
-        val t = CapsuleThreads.build(listOf(PastTurn(turn("What time is it open?", "\n is open at 9:00"))), 10, emptyList())
-        assertEquals(listOf("You: What time is it open?", "Answer: 9 o'clock"), texts(t))
+        val t = CapsuleThreads.build(listOf(PastTurn(turn("几点开门", "九点开门\n依据：官网"))), 10, emptyList())
+        assertEquals(listOf("你:几点开门", "答:九点开门"), texts(t))
     }
 
     @Test fun placesAreAppsAndSitesInOrder() {
         fun act(target: String?) = RunEvent.Activity(0, 1, "act", "tap", target)
-        val acts = listOf(act("com.shop.app"), act("Website example.com"), act("com.shop.app"), act("ls -l"), act(null), act("/workspace/a.txt"))
-        assertEquals(listOf("Shopping", "example.com"), CapsuleThreads.places(acts) { if (it == "com.shop.app") "Shopping" else it })
+        val acts = listOf(act("com.shop.app"), act("网站 example.com"), act("com.shop.app"), act("ls -l"), act(null), act("/workspace/a.txt"))
+        assertEquals(listOf("购物", "example.com"), CapsuleThreads.places(acts) { if (it == "com.shop.app") "购物" else it })
     }
 
-    // ---------- The one in progress ----------
+    // ---------- 进行中的那一件 ----------
 
     @Test fun streamingAnswerGrowsAfterTheQuestion() {
-        val r = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, runId = "ra", draft = "** today")
-        val t = CapsuleThreads.build(listOf(PastTurn(turn("Morning", "Good morning", runId = "r0"))), 10, listOf(r))
-        assertEquals(listOf("You: Morning", "Good morning", "You: Problem a", "** today"), texts(t))
+        val r = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, runId = "ra", draft = "**今天**晴")
+        val t = CapsuleThreads.build(listOf(PastTurn(turn("早", "早上好", runId = "r0"))), 10, listOf(r))
+        assertEquals(listOf("你:早", "答:早上好", "你:问题a", "答:**今天**晴"), texts(t))
         assertTrue((t.items.last() as ThreadItem.Answer).streaming)
-        // I haven't written yet: What is it that you're doing?
-        val thinking = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, line = "I'm thinking about the next step")
-        assertEquals(listOf("You: Problem a", "Note: Thinking of next steps"), texts(CapsuleThreads.build(emptyList(), 10, listOf(thinking))))
+        // 还没写出字:说此刻在做什么
+        val thinking = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, line = "在想下一步")
+        assertEquals(listOf("你:问题a", "注:在想下一步"), texts(CapsuleThreads.build(emptyList(), 10, listOf(thinking))))
     }
 
     @Test fun liveWaitsShowTheQuestionAndAppLine() {
-        val ask = live("a", TaskState.WaitingInput("Big or small?"), CapsuleKind.NeedAnswer)
-        assertEquals(listOf("You: Problem a", "A: Big or small?"), texts(CapsuleThreads.build(emptyList(), 10, listOf(ask))))
-        val inApp = live("b", TaskState.Running(2, "n"), CapsuleKind.Running, draft = "I'm watching")
-        assertEquals(listOf("You: Problem b", "Note: Shopping ", "A: I'm looking"),
-            texts(CapsuleThreads.build(emptyList(), 10, listOf(inApp)) { listOf("Shopping") }))
-        val done = live("c", TaskState.Succeeded("Okay"), CapsuleKind.Done)
-        assertEquals(listOf("You: Problem c", "Note: Zip, shopping. Done", "- Okay"),
-            texts(CapsuleThreads.build(emptyList(), 10, listOf(done)) { listOf("Shopping") }))
+        val ask = live("a", TaskState.WaitingInput("要大的还是小的？"), CapsuleKind.NeedAnswer)
+        assertEquals(listOf("你:问题a", "答:要大的还是小的？"), texts(CapsuleThreads.build(emptyList(), 10, listOf(ask))))
+        val inApp = live("b", TaskState.Running(2, "n"), CapsuleKind.Running, draft = "在看")
+        assertEquals(listOf("你:问题b", "注:购物 · 在干活", "答:在看"),
+            texts(CapsuleThreads.build(emptyList(), 10, listOf(inApp)) { listOf("购物") }))
+        val done = live("c", TaskState.Succeeded("好了"), CapsuleKind.Done)
+        assertEquals(listOf("你:问题c", "注:✓ 购物 · 办好了", "答:好了"),
+            texts(CapsuleThreads.build(emptyList(), 10, listOf(done)) { listOf("购物") }))
     }
 
     @Test fun liveTailSkipsWhatIsAlreadyRecorded() {
-        val recorded = live("a", TaskState.Succeeded("Okay"), CapsuleKind.Done, runId = "r1")
+        val recorded = live("a", TaskState.Succeeded("好了"), CapsuleKind.Done, runId = "r1")
         val notYet = live("b", TaskState.Failed("x", FailKind.Model), CapsuleKind.Failed, runId = "r2")
         val queuedCancel = live("c", TaskState.Cancelled, CapsuleKind.Cancelled)
         val going = live("d", TaskState.Running(1, "n"), CapsuleKind.Running)
         val other = live("e", TaskState.Running(1, "n"), CapsuleKind.Running).let { it.copy(run = it.run.copy(conversationId = "c2")) }
-        // The last button in the card ends in the front row; the last one ends in the back and back, the last one in progress
+        // 卡片里结束的按最近在前排;来回里先结束的在上,进行中的最后
         val tail = CapsuleThreads.liveTail(listOf(going, other, notYet, recorded, queuedCancel), "c1", setOf("r1"))
         assertEquals(listOf("b", "d"), tail.map { it.run.key })
     }
 
     @Test fun keysStayWhenTheLiveTurnGetsRecorded() {
-        val r = live("a", TaskState.Succeeded("Okay"), CapsuleKind.Done, runId = "r9")
+        val r = live("a", TaskState.Succeeded("好了"), CapsuleKind.Done, runId = "r9")
         val before = CapsuleThreads.build(emptyList(), 10, listOf(r)).items.map { it.key }
-        val after = CapsuleThreads.build(listOf(PastTurn(turn("Issue a", "Okay", runId = "r9"))), 10, emptyList()).items.map { it.key }
+        val after = CapsuleThreads.build(listOf(PastTurn(turn("问题a", "好了", runId = "r9"))), 10, emptyList()).items.map { it.key }
         assertEquals(before, after)
     }
 
-    // ---------- Where to stop when paging and opening ----------
+    // ---------- 分页与打开时停在哪 ----------
 
     @Test fun latestTenTurnsFirstThenEarlier() {
-        val past = (1..25).map { PastTurn(turn("Ask $it", "Answer $it", runId = "r$it")) }
+        val past = (1..25).map { PastTurn(turn("问$it", "答$it", runId = "r$it")) }
         val first = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList())
         assertTrue(first.hasEarlier)
-        assertEquals("You: 16", texts(first).first())
-        assertEquals("Question 1", first.title)
+        assertEquals("你:问16", texts(first).first())
+        assertEquals("问1", first.title)
         val more = CapsuleThreads.build(past, CapsuleThreads.PAGE * 2, emptyList())
-        assertEquals("You: Ask 6", texts(more).first())
-        // The rounds added up are in front: the original keys are unchanged, and the list stops there
+        assertEquals("你:问6", texts(more).first())
+        // 往前加的几轮都在前面:原来那几条的 key 不变,列表据此停在原处
         assertEquals(first.items.map { it.key }, more.items.takeLast(first.items.size).map { it.key })
         val all = CapsuleThreads.build(past, CapsuleThreads.PAGE * 3, emptyList())
         assertTrue(!all.hasEarlier)
@@ -170,71 +170,71 @@ class CapsuleThreadTest {
     }
 
     @Test fun anchorIsTheLatestQuestion() {
-        val past = listOf(PastTurn(turn("One", "Ace")), PastTurn(turn("Two", "A long answer to the Etkökt")))
+        val past = listOf(PastTurn(turn("一", "甲")), PastTurn(turn("二", "乙\n很长的回答")))
         val t = CapsuleThreads.build(past, 10, emptyList())
         assertEquals(2, t.anchor)
-        assertEquals(ThreadItem.User("p1-u0", "Two"), t.items[t.anchor])
-        // The question in progress is at the end: from it
-        val going = CapsuleThreads.build(past, 10, listOf(live("a", TaskState.Running(1, "n"), CapsuleKind.Running, draft = "It's writing")))
-        assertEquals("You: Problem a", texts(going)[going.anchor])
+        assertEquals(ThreadItem.User("p1-u0", "二"), t.items[t.anchor])
+        // 进行中的那一问在最后:从它读起
+        val going = CapsuleThreads.build(past, 10, listOf(live("a", TaskState.Running(1, "n"), CapsuleKind.Running, draft = "在写")))
+        assertEquals("你:问题a", texts(going)[going.anchor])
         assertEquals(0, ChatThread(emptyList()).anchor)
     }
 
-    // Interpolation in progress is followed by the original words, which are followed by the heading (same statement as the dialogue page); the latest is the point of the opening
+    // 进行中插的话接在原话后面,下面写着去向(和对话页同一套说法);最新那句是打开时的落点
     @Test fun liveSteersFollowTheGoalWithWhereTheyWent() {
-        val base = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, draft = "It's writing")
+        val base = live("a", TaskState.Running(1, "n"), CapsuleKind.Running, draft = "在写")
         val run = base.copy(run = base.run.copy(steers = listOf(
-            SteerNote("s1", "Change it to the day after tomorrow", SteerState.Joined),
-            SteerNote("s2", "And order lunch", SteerState.Received),
+            SteerNote("s1", "改成后天", SteerState.Joined),
+            SteerNote("s2", "顺便订午饭", SteerState.Received),
         )))
         val t = CapsuleThreads.build(emptyList(), 10, listOf(run))
         val users = t.items.filterIsInstance<ThreadItem.User>()
-        assertEquals(listOf("Issue a", "Change it to the day after tomorrow", "And order lunch"), users.map { it.text })
-        assertEquals(listOf(null, "Add to current task", "Copy that. Next step is to adjust the current mission"), users.map { it.note })
-        assertEquals("You: Order lunch, too", texts(t)[t.anchor])
+        assertEquals(listOf("问题a", "改成后天", "顺便订午饭"), users.map { it.text })
+        assertEquals(listOf(null, "已加入当前任务", "已收到，下一步调整当前任务"), users.map { it.note })
+        assertEquals("你:顺便订午饭", texts(t)[t.anchor])
         assertEquals(t.items.size, t.items.map { it.key }.toSet().size)
     }
 
     @Test fun withdrawnSteersAreNotShown() {
         val base = live("a", TaskState.Running(1, "n"), CapsuleKind.Running)
         val run = base.copy(run = base.run.copy(steers = listOf(
-            SteerNote("s1", "If you withdraw", SteerState.Withdrawn),
-            SteerNote("s2", "If you stay,", SteerState.Received),
+            SteerNote("s1", "已撤回的话", SteerState.Withdrawn),
+            SteerNote("s2", "留下的话", SteerState.Received),
         )))
         val t = CapsuleThreads.build(emptyList(), 10, listOf(run))
-        assertEquals(listOf("Issue a", "If you stay,"), t.items.filterIsInstance<ThreadItem.User>().map { it.text })
+        assertEquals(listOf("问题a", "留下的话"), t.items.filterIsInstance<ThreadItem.User>().map { it.text })
     }
 
-    // The paragraph that was interrupted in the box is preceded by the entry (same as the dialogue page); the next round and one in progress is the same, key is not repeated
+    // 插话打断的那段回复排在那句插话前面(和对话页一样);记下的一轮和进行中的一件同样排,key 不重复
     @Test fun interruptedReplySitsAboveItsSteer() {
-        val past = listOf(PastTurn(Turn("Check the weather", "Tomorrow's cloudy", "succeeded", runId = "r1",
-            steers = listOf("Change to \"D\" day", "And look at the day after tomorrow"), interruptedReplies = listOf("It's clear today, top of the list", ""))))
-        assertEquals(listOf("You: Check the weather", "Break: Today is clear, top", "You: \"Replace it to \"the \"Digest.\"", "You: And look at the day after tomorrow", "Tomorrow is cloudy"),
+        val past = listOf(PastTurn(Turn("查天气", "明天多云", "succeeded", runId = "r1",
+            steers = listOf("改成查明天", "顺便看看后天"), interruptedReplies = listOf("今天晴,最高", ""))))
+        assertEquals(listOf("你:查天气", "断:今天晴,最高", "你:改成查明天", "你:顺便看看后天", "答:明天多云"),
             texts(CapsuleThreads.build(past, 10, emptyList())))
 
-        val base = live("a", TaskState.Running(2, "n"), CapsuleKind.Running, draft = "Tomorrow")
-        val run = base.copy(run = base.run.copy(steers = listOf(SteerNote("s1", "Change to \"D\" day", SteerState.Joined, interrupted = "It's clear today, top of the list"))))
+        val base = live("a", TaskState.Running(2, "n"), CapsuleKind.Running, draft = "明天")
+        val run = base.copy(run = base.run.copy(steers = listOf(SteerNote("s1", "改成查明天", SteerState.Joined, interrupted = "今天晴,最高"))))
         val t = CapsuleThreads.build(emptyList(), 10, listOf(run))
-        assertEquals(listOf("You: Problem a", "Break: Today is clear, top", "You: \"Replace it to \"the \"Digest.\"", "Tomorrow"), texts(t))
+        assertEquals(listOf("你:问题a", "断:今天晴,最高", "你:改成查明天", "答:明天"), texts(t))
         assertEquals(t.items.size, t.items.map { it.key }.toSet().size)
-        assertEquals("You: \"Replace it to \"the \"Digest.\"", texts(t)[t.anchor])
+        assertEquals("你:改成查明天", texts(t)[t.anchor])
     }
 
-    // The replies that were completed before the intervention are in front of the intervention, as they were; the interventions that were not given to the model are in the back of the reply that is being written
+    // 插话之前已经说完的回复排在那句插话前面,照回答的样子;还没交给模型的插话排在正在写的回答后面
     @Test fun finishedReplyAndWaitingSteerOrder() {
-        val past = listOf(PastTurn(Turn("Check the weather", "Tomorrow's cloudy", "succeeded", runId = "r1",
-            steers = listOf("Change to \"D\" day"), finishedReplies = listOf("Sunshine, highest 25 degree today."))))
-        assertEquals(listOf("You: Check the weather", "Response: Clear today, highest 25 degree.", "You: \"Replace it to \"the \"Digest.\"", "Tomorrow is cloudy"),
+        val past = listOf(PastTurn(Turn("查天气", "明天多云", "succeeded", runId = "r1",
+            steers = listOf("改成查明天"), finishedReplies = listOf("今天晴,最高 25 度。"))))
+        assertEquals(listOf("你:查天气", "答:今天晴,最高 25 度。", "你:改成查明天", "答:明天多云"),
             texts(CapsuleThreads.build(past, 10, emptyList())))
 
-        val base = live("a", TaskState.Running(2, "n"), CapsuleKind.Running, draft = "Tomorrow")
+        val base = live("a", TaskState.Running(2, "n"), CapsuleKind.Running, draft = "明天多")
         val run = base.copy(run = base.run.copy(steers = listOf(
-            SteerNote("s1", "Change to \"D\" day", SteerState.Joined, finished = "It's clear today"),
-            SteerNote("s2", "Shorter", SteerState.Received),
+            SteerNote("s1", "改成查明天", SteerState.Joined, finished = "今天晴"),
+            SteerNote("s2", "简短点", SteerState.Received),
         )))
         val t = CapsuleThreads.build(emptyList(), 10, listOf(run))
-        assertEquals(listOf("You: Problem a", "A: Today is clear", "You: \"Replace it to \"the \"Digest.\"", "More tomorrow", "You: Short"), texts(t))
+        assertEquals(listOf("你:问题a", "答:今天晴", "你:改成查明天", "答:明天多", "你:简短点"), texts(t))
         assertEquals(t.items.size, t.items.map { it.key }.toSet().size)
-        assertEquals("You: Short", texts(t)[t.anchor])
+        assertEquals("你:简短点", texts(t)[t.anchor])
     }
 }
